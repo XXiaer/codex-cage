@@ -32,7 +32,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import logo from "./logo.png";
-import claudeLogo from "./claude-logo.svg";
+import codexLogo from "./codex-logo.svg";
 import { dropAfter, isClientProjectPath, moveItem, orderedProjects as sortProjects, projectAppearance, projectName } from "./workspace-state.mjs";
 import { ProjectAppearanceDialog, ProjectIcon } from "./project-appearance";
 import { WorkspaceTabs } from "./workspace-tabs";
@@ -258,7 +258,7 @@ function BrowserRow({ item, name, selected, disabled, model, actions, onOpen, on
   const tr = useTranslation();
   const [menu, setMenu] = useState(null);
   const { loginWindows, enrollmentID, enrollmentAccountID, authorizeAccount, cancelAccountLogin } = actions;
-  const shortcut = tr("打开 claude.ai") + (item ? " · " + name : "");
+  const shortcut = tr("打开 ChatGPT / Codex") + (item ? " · " + name : "");
   const label = tr("{0} 的操作", name);
   const id = "browser-actions-" + (item?.id || "default");
   const enrolling = Boolean(item && enrollmentID && enrollmentAccountID === item.account_id);
@@ -285,8 +285,8 @@ function BrowserRow({ item, name, selected, disabled, model, actions, onOpen, on
       {item?.browser_only && item.running && <span className="account-desktop-status" aria-hidden="true">●</span>}
     </button>
     {(item || onClaudeWeb) && <button type="button" className="icon-button" aria-label={shortcut} title={shortcut} disabled={disabled}
-      onClick={item ? () => model.act(item, "browser-claude") : onClaudeWeb}>
-      <img src={claudeLogo} width="17" height="17" alt="" />
+      onClick={onClaudeWeb || (item ? () => model.act(item, "browser-claude") : undefined)}>
+      <img src={codexLogo} width="17" height="17" alt="" />
     </button>}
     {menu && hasMenu && <SidebarActionMenu id={id} menu={menu} label={label} onClose={() => setMenu(null)}>
       {canAuthorize && <button role="menuitem" disabled={disabled || Boolean(enrollmentID)}
@@ -359,6 +359,10 @@ export function WorkspaceSidebar({
   plugins,
   onClaudeAccounts,
   claudeAccountsOpen,
+  onCodexDesktop,
+  codexDesktopOpen,
+  codexDesktopRunning,
+  onCodexDesktopStop,
   onClaudeWeb,
   onClaudeDesktop,
   defaultDesktopRunning,
@@ -396,7 +400,7 @@ export function WorkspaceSidebar({
     name={item.account_id ? desktopTitle(item) : tr("浏览器")}
     selected={desktopOpen && accountDesktops.panes.some(p => p.id === item.id && accountDesktops.isBrowser(p))}
     disabled={blockedBrowser} model={accountDesktops} actions={browserActions}
-    onOpen={() => accountDesktops.selectBrowser(item)} onStatus={onAccountStatus} />;
+    onOpen={() => accountDesktops.selectBrowser(item)} onClaudeWeb={onClaudeWeb} onStatus={onAccountStatus} />;
   const [allSessionsShown, setAllSessionsShown] = useState({});
   const [projectMenu, setProjectMenu] = useState(null);
   const [appearanceFor, setAppearanceFor] = useState("");
@@ -477,7 +481,7 @@ export function WorkspaceSidebar({
           title={tr("工作台")}
         >
           <img className="brand-logo" src={logo} alt="" />
-          <span>Cage</span>
+          <span>Codex Cage</span>
         </button>
         <button
           className="icon-button"
@@ -500,45 +504,35 @@ export function WorkspaceSidebar({
             {browsersOpen && <div className="account-desktop-list">{browsers.map(browserRow)}</div>}
           </>}
         </div>
-        {accountDesktops ? (
-          <DesktopList
-            model={accountDesktops}
+        <div className={`account-desktop-row ${codexDesktopOpen ? "active" : ""}`}>
+          <button
+            className="sidebar-link"
+            aria-current={codexDesktopOpen ? "page" : undefined}
+            onClick={onCodexDesktop}
             disabled={!running || busy}
-            selected={desktopOpen && (!accountDesktops.panes.length || accountDesktops.panes.some(p => !accountDesktops.isBrowser(p)))}
-            defaultRunning={defaultDesktopRunning}
-            onDefault={onClaudeDesktop}
-            onDefaultStop={onDefaultDesktopStop}
-          />
-        ) : (
-          <div className={`account-desktop-row ${desktopOpen ? "active" : ""}`}>
-            <button
-              className="sidebar-link"
-              onClick={onClaudeDesktop}
-              disabled={!running || busy}
-            >
-              <Monitor size={17} />
-              Claude Desktop
-              {defaultDesktopRunning ? <span className="account-desktop-status" aria-hidden="true">●</span> : null}
-            </button>
-            {defaultDesktopRunning && onDefaultDesktopStop && (
-              <div className="terminal-row-actions" role="group" aria-label={tr("{0} 的操作", "Claude Desktop")}>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={tr("关闭应用")}
-                  title={tr("关闭应用")}
-                  disabled={!running || busy}
-                  onClick={(event) => onDefaultDesktopStop(null, event.currentTarget)}
-                >
-                  <Power size={14} />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+          >
+            <img src={codexLogo} width="17" height="17" alt="" />
+            Codex
+            {codexDesktopRunning ? <span className="account-desktop-status" aria-hidden="true">●</span> : null}
+          </button>
+          {codexDesktopRunning && onCodexDesktopStop && (
+            <div className="terminal-row-actions" role="group" aria-label={tr("{0} 的操作", "Codex")}>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={tr("关闭应用")}
+                title={tr("关闭应用")}
+                disabled={!running || busy}
+                onClick={(event) => onCodexDesktopStop(event.currentTarget)}
+              >
+                <Power size={14} />
+              </button>
+            </div>
+          )}
+        </div>
         <button className={`sidebar-link ${claudeAccountsOpen ? "selected" : ""}`} onClick={onClaudeAccounts}
           aria-current={claudeAccountsOpen ? "page" : undefined}>
-          <UsersRound size={17} />{tr("Claude 账号管理")}
+          <UsersRound size={17} />{tr("Codex 账号管理")}
         </button>
         {(plugins || onTailscale) && (
           <>
@@ -824,7 +818,6 @@ export function WorkspaceSidebar({
         <div className="sidebar-footer-actions">
           <AccountMenu onSettings={onSettings} onConfirm={onAccountConfirm} onStatus={onAccountStatus} busy={busy} />
           <button className="icon-button" aria-label={tr("设置")} title={`${tr("设置")} ${shortcut("⌘,")}`} onClick={() => onSettings("keyboard")}><Settings size={17} /></button>
-          {updateAction}
         </div>
       </div>
     </aside>

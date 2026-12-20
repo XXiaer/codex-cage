@@ -97,7 +97,7 @@ INSTALL_GOLANG="${AGENT_VM_INSTALL_GOLANG:-0}"
 INSTALL_DOCKER="${AGENT_VM_INSTALL_DOCKER:-1}"
 INSTALL_FIREFOX="${AGENT_VM_INSTALL_FIREFOX:-1}"
 INSTALL_GH="${AGENT_VM_INSTALL_GH:-1}"
-INSTALL_CLAUDE="${AGENT_VM_INSTALL_CLAUDE:-1}"
+INSTALL_CLAUDE="${AGENT_VM_INSTALL_CLAUDE:-0}"
 INSTALL_OPENCODE="${AGENT_VM_INSTALL_OPENCODE:-1}"
 INSTALL_CODEX="${AGENT_VM_INSTALL_CODEX:-1}"
 INSTALL_VIBE="${AGENT_VM_INSTALL_VIBE:-1}"
@@ -157,6 +157,7 @@ setup_done() {
       ;;
     gh) gh --version </dev/null >/dev/null ;;
     claude) DISABLE_AUTOUPDATER=1 "$HOME/.local/bin/claude" --version </dev/null >/dev/null ;;
+    codex) command -v codex >/dev/null && codex --version </dev/null >/dev/null ;;
     editor) code-server --version --config /dev/null </dev/null >/dev/null && [[ -s "$HOME/.local/share/code-server/Machine/settings.json" ]] ;;
     *) return 1 ;;
   esac
@@ -424,12 +425,13 @@ if [[ "$INSTALL_OPENCODE" == "1" || "$INSTALL_CODE_OPENCODE" == "1" ]]; then
   echo 'export PATH=$HOME/.opencode/bin:$PATH' >> ~/.zshenv
 fi
 
-if [[ "$INSTALL_CODEX" == "1" ]]; then
+if [[ "$INSTALL_CODEX" == "1" ]] && ! setup_done codex; then
   if [[ "$INSTALL_NODE" != "1" ]]; then
     echo "Skipping Codex CLI: requires Node.js (re-run setup with Node.js enabled)." >&2
   else
     echo "Installing Codex CLI..."
     sudo npm i -g @openai/codex </dev/null
+    setup_finished codex
   fi
 fi
 

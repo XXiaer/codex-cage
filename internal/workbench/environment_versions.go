@@ -74,11 +74,11 @@ if updating:
  manifest=manifest if isinstance(manifest,dict) else {}
  manifest['updating']=True
 versions={}
-env={**os.environ,'DISABLE_AUTOUPDATER':'1','PATH':str(Path.home()/'.local/bin')+':'+os.environ.get('PATH','')}
+env={**os.environ,'DISABLE_AUTOUPDATER':'1','PATH':'/usr/local/bin:/usr/lib/chatgpt/resources:'+str(Path.home()/'.local/bin')+':'+os.environ.get('PATH','')}
 code_server_version=re.compile(r'^v?[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?(?:\s|$)')
 # code-server reads a config even for --version. Use an existing, empty file
 # so a version query neither creates nor depends on the user's config.
-for name,args in {'firefox':['/usr/bin/firefox-esr','--version'],'code_server':['code-server','--version','--config','/dev/null'],'claude':['claude','--version'],'gh':['gh','--version'],'git':['git','--version'],'mise':[str(Path.home()/'.local/bin/mise'),'--version']}.items():
+for name,args in {'firefox':['/usr/bin/firefox-esr','--version'],'code_server':['code-server','--version','--config','/dev/null'],'codex':['codex','--version'],'gh':['gh','--version'],'git':['git','--version'],'mise':[str(Path.home()/'.local/bin/mise'),'--version']}.items():
  try:
   result=subprocess.run(args,env=env,capture_output=True,text=True,timeout=4)
   lines=result.stdout.strip().splitlines() if result.returncode==0 else []

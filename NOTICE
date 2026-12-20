@@ -1,3 +1,11 @@
+Codex Cage
+Copyright (c) 2026 XXiaer / Codex Cage contributors (MIT, see LICENSE)
+A deeply customized fork based on Lee-xeo/Claude-Cage v0.2.7 and sylvinus/agent-vm
+(both licensed under MIT).
+The Windows distribution bundles the separately executed Mihomo proxy core (GPL-3.0)
+and QEMU 11.1.0 (GPL-2.0). Corresponding source archives and upstream notices are
+distributed alongside the release artifacts or referenced in README.md and THIRD_PARTY_LICENSES.
+
 Claude Cage
 Copyright (c) 2026 Claude Cage contributors (MIT, see LICENSE)
 Based on agent-vm.

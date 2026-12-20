@@ -23,7 +23,7 @@ internal sealed class MainWindow : Form
 {
     private WebView2 web = new() { Dock = DockStyle.Fill, Visible = false };
     private readonly NativeInput nativeInput;
-    private readonly Label message = new() { AutoSize = true, MaximumSize = new Size(720, 0), Text = InterfaceLanguage.Text("正在启动 Cage 工作台…"), Margin = new Padding(12) };
+    private readonly Label message = new() { AutoSize = true, MaximumSize = new Size(720, 0), Text = InterfaceLanguage.Text("正在启动 Codex Cage 工作台…"), Margin = new Padding(12) };
     private readonly FlowLayoutPanel status = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, Padding = new Padding(48), WrapContents = false };
     private readonly Button retry = new() { Text = InterfaceLanguage.Text("重试连接"), AutoSize = true, Visible = false };
     private readonly Button existing = new() { Text = InterfaceLanguage.Text("打开现有环境保存文件"), AutoSize = true, Visible = false };
@@ -55,7 +55,7 @@ internal sealed class MainWindow : Form
         };
         Deactivate += (_, _) => { PublishFocus(false); Script("window.dispatchEvent(new Event('cage-window-deactivated'));"); };
         AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96, 96);
-        Text = "Cage";
+        Text = "Codex Cage";
         chrome = LoadSavedAppearance() ?? WindowChrome.SystemDefault();
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = chrome.Background;
@@ -73,26 +73,25 @@ internal sealed class MainWindow : Form
             if (ConfirmStop()) await Bootstrap("--complete-update");
         };
         var trayMenu = new TrayMenu();
-        AddTrayItem("打开 Cage", TrayIconKind.Open, (_, _) => RestoreWindow());
+        AddTrayItem("打开 Codex Cage", TrayIconKind.Open, (_, _) => RestoreWindow());
         AddTrayItem("重新加载界面", TrayIconKind.CheckUpdates, async (_, _) => await ReloadWorkbench());
-        AddTrayItem("检查应用更新…", TrayIconKind.CheckUpdates, (_, _) => updater!.Handle("check"));
         completeUpdateTrayItem = (ToolStripMenuItem)AddTrayItem("完成待安装更新…", TrayIconKind.CheckUpdates, async (_, _) => {
             RestoreWindow();
             if (ConfirmStop()) await Bootstrap("--complete-update");
         });
         completeUpdateTrayItem.Visible = false;
-        AddTrayItem("关于 Cage", TrayIconKind.About, (_, _) => MessageBox.Show(this,
-            $"Cage {AppUpdater.Version}\n" + InterfaceLanguage.Text("本机隔离编码工作区"),
-            InterfaceLanguage.Text("关于 Cage")));
+        AddTrayItem("关于 Codex Cage", TrayIconKind.About, (_, _) => MessageBox.Show(this,
+            $"Codex Cage {AppUpdater.Version}\n" + InterfaceLanguage.Text("独立 Codex 隔离工作区（已禁用自动更新）"),
+            InterfaceLanguage.Text("关于 Codex Cage")));
         trayMenu.Items.Add(new ToolStripSeparator());
-        AddTrayItem("退出 Cage…", TrayIconKind.Quit, async (_, _) => await RequestQuit(), destructive: true);
+        AddTrayItem("退出 Codex Cage…", TrayIconKind.Quit, async (_, _) => await RequestQuit(), destructive: true);
         trayMenu.Opening += (_, _) => {
             completeUpdateTrayItem.Visible = controllerNeedsUpdate;
             foreach (ToolStripItem item in trayMenu.Items)
                 if (item.Tag is TrayItemMetadata meta) item.Text = InterfaceLanguage.Text(meta.SourceKey);
             (chrome ?? WindowChrome.SystemDefault()).ApplyMenu(trayMenu);
         };
-        tray = new NotifyIcon { Icon = Icon, Text = "Cage", Visible = true, ContextMenuStrip = trayMenu };
+        tray = new NotifyIcon { Icon = Icon, Text = "Codex Cage", Visible = true, ContextMenuStrip = trayMenu };
         tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) RestoreWindow(); };
         tray.DoubleClick += (_, _) => RestoreWindow();
         tray.BalloonTipClicked += (_, _) => {
@@ -114,7 +113,16 @@ internal sealed class MainWindow : Form
             SaveWindowPlacement();
             if (!allowQuit && web.Visible && !webFailed && e.CloseReason is not (CloseReason.WindowsShutDown or CloseReason.TaskManagerClosing)) { e.Cancel = true; Hide(); }
         };
-        FormClosed += (_, _) => { lifetime.Cancel(); updater.Dispose(); tray.Dispose(); trayMenu.Dispose(); web.Dispose(); };
+        FormClosed += (_, _) => {
+            lifetime.Cancel();
+            SharedClipboard.Shutdown();
+            tray.Visible = false;
+            updater.Dispose();
+            tray.Dispose();
+            trayMenu.Dispose();
+            web.Dispose();
+            lifetime.Dispose();
+        };
         ToolStripItem AddTrayItem(string source, TrayIconKind icon, EventHandler action, bool destructive = false)
         {
             var item = trayMenu.Items.Add(InterfaceLanguage.Text(source), null, action);
@@ -230,7 +238,7 @@ internal sealed class MainWindow : Form
     }
 
     private bool ConfirmStop() => MessageBox.Show(this,
-        InterfaceLanguage.Text("请先保存编辑器中的文件并结束正在运行的工作。继续后 Cage 会停止环境、安装已验证的更新并重新启动。"),
+        InterfaceLanguage.Text("请先保存编辑器中的文件并结束正在运行的工作。继续后 Codex Cage 会停止环境、安装已验证的更新并重新启动。"),
         InterfaceLanguage.Text("保存并停止环境后安装重启"), MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == DialogResult.OK;
 
     public void RestoreWindow() { Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); PublishVisibility(); }
@@ -282,7 +290,6 @@ internal sealed class MainWindow : Form
         allowQuit = true;
         Close();
     }
-    private void Action(string name) => Script("window.cageNativeAction?.(" + JsonSerializer.Serialize(name) + ")");
     private void PublishFocus(bool focused, bool force = false)
     {
         if (!force && lastPublishedFocused == focused) return;
@@ -322,18 +329,20 @@ internal sealed class MainWindow : Form
 
     private void Error(string text)
     {
+        if (IsDisposed || Disposing || lifetime.IsCancellationRequested) return;
         _ = Backend.Report(text);
         DisplayError(text);
     }
 
     private void DisplayError(string text)
     {
+        if (IsDisposed || Disposing || lifetime.IsCancellationRequested) return;
         message.Text = text; status.Show(); status.BringToFront(); retry.Show(); web.Hide();
     }
 
     private async Task Initialize(bool recreate = false, params string[] bootstrapOptions)
     {
-        if (initializing) return;
+        if (initializing || IsDisposed || Disposing || lifetime.IsCancellationRequested) return;
         initializing = true;
         smokePhase = "initializing_webview";
         retry.Enabled = false;
@@ -341,15 +350,20 @@ internal sealed class MainWindow : Form
         {
             if (recreate)
             {
-                message.Text = InterfaceLanguage.Text("正在启动 Cage 工作台…");
+                nativeInput.Dismiss();
+                message.Text = InterfaceLanguage.Text("正在启动 Codex Cage 工作台…");
                 status.Show(); status.BringToFront();
                 retry.Hide(); existing.Hide(); complete.Hide();
                 Controls.Remove(web); web.Dispose();
                 web = new WebView2 { Dock = DockStyle.Fill, Visible = false, DefaultBackgroundColor = (chrome ?? WindowChrome.SystemDefault()).Background };
-                Controls.Add(web); status.BringToFront();
+                Controls.Add(web);
+                nativeInput.BringToFront();
+                status.BringToFront();
             }
-            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Backend.Root, "webview2"));
+            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Backend.Root, "webview2-codex"));
+            if (IsDisposed || Disposing || lifetime.IsCancellationRequested) return;
             await web.EnsureCoreWebView2Async(environment);
+            if (IsDisposed || Disposing || lifetime.IsCancellationRequested) return;
             web.DefaultBackgroundColor = (chrome ?? WindowChrome.SystemDefault()).Background;
             smokePhase = "webview_initialized";
             var core = web.CoreWebView2;
@@ -390,17 +404,33 @@ internal sealed class MainWindow : Form
                 status.Hide(); web.Show(); web.Focus(); PublishVisibility(force: true);
             };
             await core.AddScriptToExecuteOnDocumentCreatedAsync(BridgeScript);
-            if (Program.SmokeOutput != null) await core.AddScriptToExecuteOnDocumentCreatedAsync(SmokeDiagnosticsScript);
+            if (IsDisposed || Disposing || lifetime.IsCancellationRequested) return;
+            if (Program.SmokeOutput != null)
+            {
+                await core.AddScriptToExecuteOnDocumentCreatedAsync(SmokeDiagnosticsScript);
+                if (IsDisposed || Disposing || lifetime.IsCancellationRequested) return;
+            }
             webFailed = false;
             await Bootstrap(bootstrapOptions);
         }
         catch (WebView2RuntimeNotFoundException)
         {
-            Error(InterfaceLanguage.Text("缺少 Microsoft Edge WebView2 Runtime。请运行 Cage 安装程序安装随附运行时后重试。"));
             webFailed = true;
+            var bundledInstaller = Path.Combine(AppContext.BaseDirectory, "resources", "runtime", "MicrosoftEdgeWebView2RuntimeInstallerX64.exe");
+            Error(File.Exists(bundledInstaller)
+                ? InterfaceLanguage.Format("缺少 Microsoft Edge WebView2 Runtime。请运行 Codex Cage 安装程序，或运行随附的 {0} 安装后重试。", bundledInstaller)
+                : InterfaceLanguage.Text("缺少 Microsoft Edge WebView2 Runtime。请运行 Codex Cage 安装程序，或手动安装 Microsoft Edge WebView2 Runtime 后重试。"));
         }
-        catch (Exception error) { webFailed = true; Error(InterfaceLanguage.Format("无法初始化工作台：{0}", error.Message)); }
-        finally { initializing = false; retry.Enabled = true; }
+        catch (Exception error)
+        {
+            webFailed = true;
+            Error(InterfaceLanguage.Format("无法初始化工作台：{0}", error.Message));
+        }
+        finally
+        {
+            initializing = false;
+            if (!IsDisposed && !Disposing && !retry.IsDisposed) retry.Enabled = true;
+        }
     }
 
     private async Task SmokeDeadline()
@@ -435,7 +465,8 @@ internal sealed class MainWindow : Form
                 try
                 {
                     var snapshot = await web.CoreWebView2.ExecuteScriptAsync("({title:document.title,ready:document.readyState,text:(document.body?.innerText||'').slice(0,4096),errors:window.__cageSmokeErrors||[]})");
-                    page = JsonDocument.Parse(snapshot).RootElement.Clone();
+                    using var snapshotDoc = JsonDocument.Parse(snapshot);
+                    page = snapshotDoc.RootElement.Clone();
                     await using var capture = File.Create(Path.ChangeExtension(Program.SmokeOutput, ".png"));
                     await web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, capture);
                 }
@@ -520,15 +551,16 @@ internal sealed class MainWindow : Form
 
     private async Task Bootstrap(params string[] options)
     {
-        if (bootstrapping || web.CoreWebView2 == null || updater.Installing) return;
+        if (bootstrapping || IsDisposed || Disposing || lifetime.IsCancellationRequested || web.CoreWebView2 == null || updater.Installing) return;
         bootstrapping = true;
-        message.Text = InterfaceLanguage.Text("正在连接 Cage 工作台…"); status.Show(); status.BringToFront();
+        message.Text = InterfaceLanguage.Text("正在连接 Codex Cage 工作台…"); status.Show(); status.BringToFront();
         retry.Hide(); existing.Hide(); complete.Hide();
         try
         {
             smokePhase = "starting_backend";
             TimeSpan? deadline = options.Contains("--complete-update") ? Backend.UpdateStopDeadline : null;
             var (exit, data) = await Backend.Json(["desktop", "--json", ..options], lifetime.Token, deadline);
+            if (IsDisposed || Disposing || lifetime.IsCancellationRequested) return;
             smokePhase = "backend_returned";
             if (exit != 0 || data.Text("status") == "error")
             {
@@ -542,7 +574,7 @@ internal sealed class MainWindow : Form
             }
             var entry = UpdatePolicy.Entry(data.Text("url")); expectedPort = entry.Port;
             smokePhase = "loading_workbench";
-            Text = controllerNeedsUpdate ? InterfaceLanguage.Text("Cage（更新待完成）") : "Cage";
+            Text = controllerNeedsUpdate ? InterfaceLanguage.Text("Codex Cage（更新待完成）") : "Codex Cage";
             web.CoreWebView2.Navigate(entry.AbsoluteUri);
         }
         catch (OperationCanceledException) { if (!lifetime.IsCancellationRequested) Error(InterfaceLanguage.Text("启动工作台失败：等待本机后台响应超时。请点击“重试连接”；仍失败时请保留此提示并反馈给维护者。")); }
@@ -665,9 +697,11 @@ internal sealed class MainWindow : Form
                     break;
                 }
                 case "exportTheme":
+                {
                     var themeText = request.Text("text");
                     if (System.Text.Encoding.UTF8.GetByteCount(themeText) > 256 * 1024) throw new InvalidDataException("主题文件不能超过 256 KB");
-                    var themeDocument = JsonDocument.Parse(themeText).RootElement;
+                    using var themeDoc = JsonDocument.Parse(themeText);
+                    var themeDocument = themeDoc.RootElement;
                     if (themeDocument.Text("format") != "cage-theme" || themeDocument.GetProperty("version").GetInt32() != 1) throw new InvalidDataException("主题文件格式无效");
                     using (var picker = new SaveFileDialog { Filter = InterfaceLanguage.Text("Cage 主题 (*.json)") + "|*.json", Title = InterfaceLanguage.Text("导出主题"), FileName = Path.GetFileName(request.Text("filename")), DefaultExt = "json", AddExtension = true })
                     {
@@ -675,13 +709,14 @@ internal sealed class MainWindow : Form
                         File.WriteAllText(picker.FileName, themeText, new System.Text.UTF8Encoding(false)); result = true;
                     }
                     break;
+                }
                 case "shareLocalProject":
                 {
                     var connection = request.Text("connection_id");
                     var accessMode = request.Text("mode");
                     if (connection.Length == 0 || accessMode is not ("read" or "write")) throw new InvalidDataException("请在云端工作台重新选择项目");
                     using var picker = new FolderBrowserDialog {
-                        Description = InterfaceLanguage.Text(accessMode == "write" ? "云端 Cage 可以读取、修改和删除所选项目中的文件。" : "云端 Cage 可以读取所选项目中的文件。"),
+                        Description = InterfaceLanguage.Text(accessMode == "write" ? "云端 Codex Cage 可以读取、修改和删除所选项目中的文件。" : "云端 Codex Cage 可以读取所选项目中的文件。"),
                         UseDescriptionForTitle = true, ShowNewFolderButton = false
                     };
                     if (ShowPickerDialog(picker) != DialogResult.OK) { result = new { canceled = true }; break; }
@@ -690,7 +725,7 @@ internal sealed class MainWindow : Form
                     result = response.Data; break;
                 }
                 case "chooseFolder":
-                    using (var picker = new FolderBrowserDialog { Description = InterfaceLanguage.Text(request.Text("purpose") == "environmentStorage" ? "请选择用于保存镜像和虚拟磁盘的空文件夹。" : "仅此文件夹会与 Cage 共享。请选择具体项目。"), UseDescriptionForTitle = true, ShowNewFolderButton = true })
+                    using (var picker = new FolderBrowserDialog { Description = InterfaceLanguage.Text(request.Text("purpose") == "environmentStorage" ? "请选择用于保存镜像和虚拟磁盘的空文件夹。" : "仅此文件夹会与 Codex Cage 共享。请选择具体项目。"), UseDescriptionForTitle = true, ShowNewFolderButton = true })
                         result = ShowPickerDialog(picker) == DialogResult.OK ? picker.SelectedPath : "";
                     break;
                 case "clipboardRead": result = SharedClipboard.WithRetry(() => Clipboard.ContainsText() ? Clipboard.GetText() : ""); break;
@@ -748,9 +783,9 @@ internal sealed class MainWindow : Form
                     break;
                 case "appReference":
                     var appReference = request.Text("kind") switch {
-                        "source" => "https://github.com/Lee-xeo/Claude-Cage/commits/main",
-                        "releases" => "https://github.com/Lee-xeo/Claude-Cage/releases",
-                        "proxy-migration" => "https://github.com/Lee-xeo/Claude-Cage/blob/main/docs/guide/network.md#%E4%BB%8E%E6%9C%AC%E6%9C%BA%E4%BB%A3%E7%90%86%E8%BD%AF%E4%BB%B6%E5%AF%BC%E5%85%A5",
+                        "source" => "https://github.com/XXiaer/codex-cage/commits/main",
+                        "releases" => "https://github.com/XXiaer/codex-cage/releases",
+                        "proxy-migration" => "https://github.com/XXiaer/codex-cage/blob/main/docs/guide/network.md#%E4%BB%8E%E6%9C%AC%E6%9C%BA%E4%BB%A3%E7%90%86%E8%BD%AF%E4%BB%B6%E5%AF%BC%E5%85%A5",
                         _ => throw new InvalidDataException("未知的项目页面")
                     };
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(appReference) { UseShellExecute = true });
@@ -782,7 +817,7 @@ internal sealed class MainWindow : Form
                     retry.Text = InterfaceLanguage.Text("重试连接");
                     existing.Text = InterfaceLanguage.Text("打开现有环境保存文件");
                     complete.Text = InterfaceLanguage.Text("保存后停止环境并完成更新");
-                    Text = controllerNeedsUpdate ? InterfaceLanguage.Text("Cage（更新待完成）") : "Cage";
+                    Text = controllerNeedsUpdate ? InterfaceLanguage.Text("Codex Cage（更新待完成）") : "Codex Cage";
                     result = true; break;
                 case "appearance":
                     var mode = request.Text("mode"); var background = request.Text("background");
@@ -856,7 +891,7 @@ internal sealed class MainWindow : Form
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:notifications") { UseShellExecute = true });
                     result = true; break;
                 case "refreshSession":
-                    if (updater.Installing) throw new IOException("正在安装更新，Cage 将自动重新启动");
+                    if (updater.Installing) throw new IOException("正在安装更新，Codex Cage 将自动重新启动");
                     var (exit, data) = await Backend.Json(controllerNeedsUpdate ? ["desktop", "--json", "--existing"] : ["desktop", "--json"], lifetime.Token);
                     if (exit != 0) throw new IOException("工作台会话恢复失败");
                     result = new { url = UpdatePolicy.Entry(data.Text("url")).AbsoluteUri }; break;

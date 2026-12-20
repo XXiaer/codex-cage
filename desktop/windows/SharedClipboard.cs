@@ -14,7 +14,7 @@ internal static class SharedClipboard
     private static readonly List<string[]> readers = new();
     private static readonly HashSet<string> pending = new();
     private static readonly System.Windows.Forms.Timer timer = new() { Interval = 1000 };
-    private static bool watching, loaded, collecting;
+    private static bool watching, loaded, collecting, shutdown;
     private static string? lastImageDigest;
 
     // Windows clipboard locks briefly during Clipboard History, Snipping Tool,
@@ -96,9 +96,21 @@ internal static class SharedClipboard
 
     public static void Cancel()
     {
+        if (shutdown) return;
         generation++;
         var canceled = sends; sends = new();
         canceled.Cancel(); canceled.Dispose();
+    }
+
+    internal static void Shutdown()
+    {
+        if (shutdown) return;
+        shutdown = true;
+        watching = false;
+        try { timer.Stop(); } catch (Exception) { }
+        try { timer.Dispose(); } catch (Exception) { }
+        try { generation++; sends.Cancel(); } catch (Exception) { }
+        try { sends.Dispose(); } catch (Exception) { }
     }
     [DllImport("user32.dll")]
     private static extern uint GetClipboardSequenceNumber();
@@ -106,7 +118,7 @@ internal static class SharedClipboard
     {
         get
         {
-            if (!watching)
+            if (!watching && !shutdown)
             {
                 watching = true;
                 timer.Tick += async (_, _) => await Collect();
@@ -140,7 +152,7 @@ internal static class SharedClipboard
 
     private static async Task Collect()
     {
-        if (collecting) return;
+        if (collecting || shutdown) return;
         collecting = true;
         try
         {

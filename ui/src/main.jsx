@@ -76,6 +76,7 @@ import {
   workbenchAudioEnabled,
   workbenchYieldsClipboard,
 } from "./account-desktop-state.mjs";
+import { CodexAccountsPanel } from "./codex-accounts";
 import { ClaudeDesktop } from "./claude-desktop";
 import { ClaudeAccountsPanel, useClaudeAccounts } from "./claude-accounts";
 import { AccountProvider, AccountGate, useAccount } from "./account";
@@ -117,7 +118,6 @@ import {
   dispatchDesktopNotification,
   normalizeNotificationPreferences,
 } from "./notifications.mjs";
-import { AppUpdateButton, AppUpdateDialog, useAppUpdates } from "./app-updates";
 import "./appearance.css";
 import { stopAndExit } from "./quit";
 import { useTranslation } from "./interface-language.mjs";
@@ -182,7 +182,6 @@ function App() {
     request?.controller.abort();
   }, []);
   const terminalTrigger = useRef(null);
-  const appUpdates = useAppUpdates();
   const [recoveringEditor, setRecoveringEditor] = useState(false);
   const windowVisible = useWindowVisibility();
   const windowVisibleRef = useRef(windowVisible);
@@ -399,7 +398,19 @@ function App() {
   // The plugin list stays current, slowly, so plugin pages can sit in the main sidebar.
   const hostPlugins = useHostPlugins(pluginsAvailable && (pluginSidebar || managementPage === "plugins" ? true : "light"));
   const { pages, openPage, desktopAppPages } = pluginNavigation(pluginPages(hostPlugins), pluginView, status);
-  const pluginDesktopOpen = managementPage === "plugin-view" && openPage?.kind === "desktop-app";
+  const codexDesktopPage = pages.find((page) => page.key === "app:codex-app/codex") || {
+    key: "app:codex-app/codex",
+    kind: "desktop-app",
+    plugin: "codex-app",
+    app: { id: "codex", title: "Codex" },
+    title: "Codex",
+    unsupported: (status?.plugin_desktops_supported ?? status?.account_desktops_supported) === false,
+  };
+  const effectiveOpenPage = openPage || (pluginView === "app:codex-app/codex" && !codexDesktopPage.unsupported ? codexDesktopPage : null);
+  const pluginDesktopOpen = managementPage === "plugin-view" && effectiveOpenPage?.kind === "desktop-app";
+  const openCodexDesktop = () => openPluginView(codexDesktopPage);
+  const codexDesktopOpen = pluginDesktopOpen && effectiveOpenPage?.key === "app:codex-app/codex";
+  const codexDesktopRunning = Boolean(pluginDesktopRunning["app:codex-app/codex"]);
   const floatingPages = floatingPluginViews
     .map(key => pages.find(page => page.key === key && page.floating))
     .filter(Boolean);
@@ -516,6 +527,13 @@ function App() {
       setPluginDesktopStopped((prev) => (prev[key] ? { ...prev, [key]: false } : prev));
     }
   }, []);
+  const handleCodexChanged = useCallback((codexState) => {
+    if (typeof codexState?.running === "boolean") {
+      handlePluginDesktopRunning("app:codex-app/codex", codexState.running);
+    }
+    setPluginDesktopSignal((n) => n + 1);
+    void refreshStatus.current?.();
+  }, [handlePluginDesktopRunning]);
   const desktopAppKeys = desktopAppPages.map((page) => page.key).join("\n");
   useEffect(() => {
     if (!running || !status?.ready || !desktopAppKeys) return;
@@ -549,7 +567,7 @@ function App() {
   };
   const stopDefaultDesktop = async (entry, anchor = null) => {
     if (!(await confirm({
-      title: entry?.label ? tr("关闭 {0}？", desktopTitle(entry)) : "关闭 Claude Desktop？",
+      title: entry?.label ? tr("关闭 {0}？", desktopTitle(entry)) : "关闭 Codex Desktop？",
       privateTitle: entry?.label ? tr("关闭 {0}？", desktopTitle(anonymousDesktop(entry, tr))) : undefined,
       body: "请先保存应用内的工作。浏览器和 Cage 终端会继续运行。",
       confirm: "关闭应用",
@@ -627,7 +645,7 @@ function App() {
     }
   };
   const clipboardConnection = getClientContext().connection_id;
-  const clipboardYielded = workbenchYieldsClipboard({ accountDesktopShown: viewingAccountDesktop, managementPage, page: openPage, pluginDesktopRunning });
+  const clipboardYielded = workbenchYieldsClipboard({ accountDesktopShown: viewingAccountDesktop, managementPage, page: effectiveOpenPage, pluginDesktopRunning });
   const clipboardRef = useRef(null);
   const accountDesktopControl = useRef(null);
   useEffect(() => {
@@ -648,7 +666,7 @@ function App() {
   const nativeDesktops = nativeChooserDesktops({
     settingsOpen, storageRecovery, windowVisible, managementPage, desktopOpen,
     accountPaneIDs: accountDesktops.panes.map((pane) => pane.id),
-    pluginDesktopOpen, pluginKey: pluginDesktopOpen ? openPage.key : "", pluginInstance: pluginDesktopInstance,
+    pluginDesktopOpen, pluginKey: pluginDesktopOpen ? effectiveOpenPage.key : "", pluginInstance: pluginDesktopInstance,
   });
   const desktopFiles = useDesktopFiles(Boolean(status?.ready), notify, nativeDesktops, windowVisible);
   const downloads = [...(browser.downloads || []), ...desktopFiles.downloads];
@@ -877,8 +895,8 @@ function App() {
     const result = await api("/terminals", {
       workspace: path, kind,
       ...(accountId && { claude_account_id: accountId }),
-      ...(autoHandoff !== undefined && { auto_handoff: autoHandoff }),
-      ...(kind === "claude" && typeof worktree === "string" && { worktree }),
+      ...(kind === "claude" && autoHandoff !== undefined && { auto_handoff: autoHandoff }),
+      ...((kind === "claude" || kind === "codex") && typeof worktree === "string" && { worktree }),
     });
     showTerminal(result, split);
     if (result.browser_instance_id) await showAccountLogin(result, "terminal");
@@ -1139,8 +1157,8 @@ function App() {
     const confirmed = await confirm({
       title: tr("停止全部 {0} 个运行中的终端？", terminals.length),
       body: hostControlled
-        ? tr("运行中的命令和 Claude 会被中断，其中 {0} 个由本机终端控制。终端标签、输出和会话历史会保留，归档不变。", hostControlled)
-        : tr("运行中的命令和 Claude 会被中断。终端标签、输出和会话历史会保留，归档不变。"),
+        ? tr("运行中的命令和 Codex 会被中断，其中 {0} 个由本机终端控制。终端标签、输出和会话历史会保留，归档不变。", hostControlled)
+        : tr("运行中的命令和 Codex 会被中断。终端标签、输出和会话历史会保留，归档不变。"),
       confirm: "停止全部终端", pendingLabel: "正在停止…", danger: true, anchor,
       submit: async () => { result = await api("/terminals/stop-running", { terminals }); },
     });
@@ -1289,7 +1307,7 @@ function App() {
           if (loginReturn.current) {
             const destination = loginDestination(loginReturn.current, t, view);
             if (destination !== null) loginReturn.current = null;
-            if (destination === "claude-accounts") {
+            if (destination === "codex-accounts") {
               setDesktopOpen(false);
               setManagementPage(destination);
             } else if (destination) {
@@ -1314,7 +1332,7 @@ function App() {
             setEnrollmentID("");
             setEnrollmentAccountID("");
             void claudeProfiles.load();
-            if (!usingAccountBrowser && tabsBeforeLogin.current === activeRef.current) setManagementPage("claude-accounts");
+            if (!usingAccountBrowser && tabsBeforeLogin.current === activeRef.current) setManagementPage("codex-accounts");
             tabsBeforeLogin.current = "";
           }
           const all = [
@@ -1462,9 +1480,18 @@ function App() {
     };
     const onClicked = (event) => {
       const detail = event.detail || {};
-      if (!detail.terminal_id) return;
       if (detail.connection_id && detail.connection_id !== getClientContext().connection_id) return;
       const state = notificationViewRef.current;
+      if (["codex_auto_switch", "codex_quota_alert", "codex_update_available"].includes(detail.kind)) {
+        state.accountDesktops?.clear?.();
+        setSettingsOpen(false);
+        setSafetyOpen(false);
+        setDesktopOpen(false);
+        setHome(false);
+        setManagementPage("codex-accounts");
+        return;
+      }
+      if (!detail.terminal_id) return;
       const tabId = "terminal:" + detail.terminal_id;
       if (!state.tabs.some((item) => item.id === tabId)) return;
       state.accountDesktops.clear();
@@ -1509,9 +1536,10 @@ function App() {
       const viewingTerminal = !overlayOpen && Boolean(
         detail.tab_id && (state.layout.active === detail.tab_id || state.layout.other === detail.tab_id),
       );
+      const viewingCodexAccounts = !state.settingsOpen && !state.safetyOpen && !state.dialog && state.managementPage === "codex-accounts";
       void dispatchDesktopNotification(detail, {
         prefs: notificationPrefsRef.current,
-        viewState: { windowFocused: isWindowFocused(), viewingTerminal },
+        viewState: { windowFocused: isWindowFocused(), viewingTerminal, viewingCodexAccounts },
         nativeAvailable,
         native,
         tr: state.tr,
@@ -1559,7 +1587,13 @@ function App() {
         ...CLAUDE_DESKTOP_UPDATE_CONFIRM,
         pendingLabel: "更新应用",
         submit: async () => {
-          await api("/claude-desktop/update", {});
+          let job = await api("/desktop-apps/codex-app/codex/update", {});
+          while (job?.running) {
+            await new Promise((resolve) => setTimeout(resolve, 500));
+            job = await api("/agent/jobs/" + job.id);
+          }
+          if (job?.error || job?.canceled) throw new Error(job.error || state.tr("操作已取消"));
+          setPluginDesktopSignal((n) => n + 1);
           await refreshStatus.current?.();
         },
       }).finally(() => {
@@ -1630,7 +1664,7 @@ function App() {
     document.title =
       (current?.title && current.title !== "新标签页"
         ? current.title + " · "
-        : "") + "Cage";
+        : "") + "Codex Cage";
     if (current && !current.incognito) rememberActive(active);
   }, [current?.id, current?.url, current?.title, current?.incognito, active, rememberActive]);
   useEffect(() => {
@@ -1921,7 +1955,7 @@ function App() {
     claudeProfiles.hideNames ? accountCaption(account, true, tr) : account.label || account.email]));
   const claudeNumbers = new Map(claudeProfiles.accounts?.map(account => [account.id, account.number]));
   const terminalAccountName = (tab) => claudeLabels.get(tab.claude_account_id) ||
-    (tab.terminalKind === "claude-login" ? tr("新账号登录") : tab.claude_account_id ? tr("Claude 账号") : "");
+    (tab.terminalKind === "claude-login" ? tr("新账号登录") : tab.claude_account_id ? tr("Codex 账号") : "");
   const displayTabs = orderedTabs(tabs, metadata).map((tab) =>
     tab.claude_account_id || tab.terminalKind === "claude-login" ? { ...tab,
       claudeLabel: terminalAccountName(tab), claudeAccountNumber: claudeNumbers.get(tab.claude_account_id) } : tab);
@@ -2049,7 +2083,7 @@ function App() {
     const path = tab?.workspace || workspace;
     const account = tab?.claude_account_id && terminalAccountName(tab);
     const accountDetail = tab?.terminalKind === "claude-login" ? tr("登录 · {0}", account || tr("新账号"))
-      : account ? tab.claude_account_source === "default" ? tr("Claude · {0}（启动时账号）", account) : `Claude · ${account}` : "";
+      : account ? tab.claude_account_source === "default" ? tr("Codex · {0}（启动时账号）", account) : `Codex · ${account}` : "";
     // The worktree is its own segment; account and terminal labels stay as they are.
     const detail = [accountDetail, tab?.worktree && tr("工作树 {0}", tab.worktree)].filter(Boolean).join(" · ");
     const location = tab ? `heading-${tab.id}` : "heading";
@@ -2126,7 +2160,6 @@ function App() {
     onRecover={() => recoverEditor(tab)} />;
   const dialogs = (
     <>
-      <AppUpdateDialog updates={appUpdates} onStatus={setStatus} />
       {dialog && (
         <Modal
           title={dialogTitle(dialog, claudeProfiles.hideNames)}
@@ -2299,15 +2332,19 @@ function App() {
         {!sidebarCollapsed && (
           <>
           <WorkspaceSidebar
-            onClaudeAccounts={() => setManagementPage("claude-accounts")}
-            claudeAccountsOpen={managementPage === "claude-accounts"}
+            onClaudeAccounts={() => setManagementPage("codex-accounts")}
+            claudeAccountsOpen={managementPage === "codex-accounts"}
+            onCodexDesktop={openCodexDesktop}
+            codexDesktopOpen={codexDesktopOpen}
+            codexDesktopRunning={codexDesktopRunning}
+            onCodexDesktopStop={(anchor) => stopPluginDesktopApp(codexDesktopPage, anchor)}
             tailscaleOpen={managementPage === "tailscale"}
             plugins={pluginsAvailable ? { model: hostPlugins, open: pluginSidebar, page: managementPage === "plugins" ? pluginPage : null,
               onConfirm: confirm, onOpen: () => setPluginSidebar(true), onBack: leavePlugins, onPage: openPluginPage,
               pages, pageOpen: managementPage === "plugin-view" ? pluginView : "",
               floatingOpen: floatingPages.map(page => page.key), onView: openPluginView,
               desktopRunning: pluginDesktopRunning, onDesktopStop: stopPluginDesktopApp } : null}
-            updateAction={<AppUpdateButton updates={appUpdates} />}
+            updateAction={null}
             workspace={selectedProject || status.workspace}
             projects={projects}
             projectGroups={groups}
@@ -2366,7 +2403,7 @@ function App() {
               if (window.matchMedia("(max-width: 520px)").matches) setSidebarCollapsed(true);
             }}
             desktopOpen={!managementPage && desktopOpen}
-            onClaudeWeb={() => openBrowserPage("https://claude.ai/")}
+            onClaudeWeb={() => openBrowserPage("https://chatgpt.com/codex")}
             defaultDesktopRunning={defaultDesktopRunning}
             onDefaultDesktopStop={stopDefaultDesktop}
             accountDesktops={status.account_desktops_supported ? accountDesktops : null}
@@ -2429,23 +2466,23 @@ function App() {
               {!pluginDesktopOpen && (
                 <header className="chrome management-header">
                   {sidebarButton()}
-                  <h1 id={managementPage + "-title"} tabIndex={-1}>{managementPage === "tailscale" ? "Tailscale" : managementPage === "plugins" && pluginPage ? pluginPageTitle(hostPlugins, pluginPage) : managementPage === "plugin-view" ? openPage?.title || tr("插件页面") : tr("Claude 账号管理")}</h1>
+                  <h1 id={managementPage + "-title"} tabIndex={-1}>{managementPage === "tailscale" ? "Tailscale" : managementPage === "plugins" && pluginPage ? pluginPageTitle(hostPlugins, pluginPage) : managementPage === "plugin-view" ? effectiveOpenPage?.title || tr("插件页面") : tr("Codex 账号管理")}</h1>
                 </header>
               )}
               <div className="management-content">
                 {pluginDesktopOpen ? <PluginDesktopApp key={`${currentClient.connection_id || "local"}:${pluginView}`}
                   titleId={managementPage + "-title"}
-                  autoStart={!pluginDesktopStopped[openPage.key]}
+                  autoStart={!pluginDesktopStopped[effectiveOpenPage.key]}
                   refreshSignal={pluginDesktopSignal}
-                  onRunningChange={(isRunning) => handlePluginDesktopRunning(openPage.key, isRunning)}
-                  onInstanceChange={(id) => setPluginDesktopInstance((prev) => id ? { key: openPage.key, id } : prev?.key === openPage.key ? null : prev)}
+                  onRunningChange={(isRunning) => handlePluginDesktopRunning(effectiveOpenPage.key, isRunning)}
+                  onInstanceChange={(id) => setPluginDesktopInstance((prev) => id ? { key: effectiveOpenPage.key, id } : prev?.key === effectiveOpenPage.key ? null : prev)}
                   onControl={handlePluginDesktopControl}
-                  plugin={openPage.plugin} app={openPage.app} status={status} uploads={desktopFiles.uploads} visible={!settingsOpen && windowVisible}
+                  plugin={effectiveOpenPage.plugin} app={effectiveOpenPage.app} status={status} uploads={desktopFiles.uploads} visible={!settingsOpen && windowVisible}
                   keyboard={status.keyboard} systemClipboard={browser.capabilities?.systemClipboard !== false}
                   onStatus={notify} onFallback={(text, message) => setTransfer({ text, message })} onConfirm={confirm} onDetails={() => setDetails(true)}
                   onProjectOpened={async () => { await refreshSettings(); await refreshStatus.current?.(); }} />
                 : managementPage === "plugin-view" && pluginView.startsWith("app:") ? <p>{tr("此环境不支持")}</p>
-                : managementPage === "plugin-view" ? <PluginView key={`${currentClient.connection_id || "local"}:${pluginView}`} plugin={openPage?.plugin || pluginView.split("/")[0]} view={openPage?.view || { id: pluginView.split("/")[1] || "" }}
+                : managementPage === "plugin-view" ? <PluginView key={`${currentClient.connection_id || "local"}:${pluginView}`} plugin={effectiveOpenPage?.plugin || pluginView.split("/")[0]} view={effectiveOpenPage?.view || { id: pluginView.split("/")[1] || "" }}
                   onConfirm={confirm} onNotify={notify} onOpenUrl={async url => Boolean(await openBrowserPage(url))} />
                 : managementPage === "plugins" ? pluginPage && <HostPluginsPanel model={hostPlugins} page={pluginPage} onPage={openPluginPage} status={status} onConfirm={confirm} /> : managementPage === "tailscale" ? <TailscalePanel status={status}
                   onOpenBrowser={async url => Boolean(await openBrowserPage(url))}
@@ -2456,15 +2493,14 @@ function App() {
                   }}
                   onConfirm={confirm} onInstall={async () => {
                     await action("/tailscale/install", {});
-                  }} /> : <ClaudeAccountsPanel accountBrowsers={status.account_desktops_supported} store={claudeProfiles} tabs={tabs} onConfirm={confirm}
-                  running={status.vm_running} environmentBusy={busy || storageRecovery}
-                  returnToLogin={enrollmentWindow && (() => accountDesktops.act(enrollmentWindow, "focus"))}
-                  loginInBrowser={entry => accountDesktops.act(entry, "browser-claude")}
-                  openDefaultDesktop={hasDefaultDesktop(accountDesktops.catalog) && !showDefaultDesktop(accountDesktops.catalog) && openDefaultDesktop}
-                  restoreDefaultDesktop={!isRemoteClient() && !hasDefaultDesktop(accountDesktops.catalog) && accountDesktops.restoreDefault}
-                  openAccountDesktop={openAccountDesktop}
-                  login={authorizeAccount} enrollmentID={enrollmentID} cancelLogin={cancelAccountLogin} openAccountBrowser={openAccountBrowser}
-                  onLoginTab={showLoginTab} onStatus={notify} terminalVisible={windowVisible && !settingsOpen} />}
+                  }} /> : <CodexAccountsPanel
+                  running={status.vm_running}
+                  environmentBusy={busy || storageRecovery}
+                  onConfirm={confirm}
+                  onStatus={notify}
+                  onOpenBrowser={openBrowserPage}
+                  onOpenCodex={openCodexDesktop}
+                  onCodexChanged={handleCodexChanged} />}
               </div>
             </main>
           )}
@@ -2615,8 +2651,8 @@ function App() {
                           ? tr("Cage 环境正在连接")
                           : tr("Cage 环境已就绪")
                         : setupProxy
-                          ? tr("为 Claude 准备独立工作区")
-                          : "Claude Cage"}
+                          ? tr("为 Codex 准备独立工作区")
+                          : "Codex Cage"}
                   </h1>
                   {/* One line under the title holds the job or connection
                       state, or else the steps while the environment is
@@ -2793,7 +2829,6 @@ function App() {
             {sidebarCollapsed && (pluginDesktopOpen || (!managementPage && desktopOpen && !storageRecovery)) && (
               <span className="desktop-sidebar-reveal" title={tr("展开侧栏")}>{sidebarButton()}</span>
             )}
-            {sidebarCollapsed && <AppUpdateButton updates={appUpdates} />}
             <button onClick={() => setSafetyOpen(true)} title={tr("网络与隔离检查")}>
               <EnvironmentShield
                 size={14}

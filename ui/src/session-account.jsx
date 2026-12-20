@@ -73,7 +73,7 @@ export function SessionAccount({ id, request, onChanged, accountNumbers, account
   const redact = !hideNames ? showText : accountRedactor({ accounts, values: [
     [view?.session?.account_label, privateCaption(view?.session?.account_id)],
     [knownID(view?.session?.account_id), privateCaption(view?.session?.account_id)],
-    [view?.session?.account_switch?.target_label, tr("Claude 账号")],
+    [view?.session?.account_switch?.target_label, tr("Codex 账号")],
     ...(view?.candidates || []).flatMap(a => [[a.label, privateCaption(a.id)], [knownID(a.id), privateCaption(a.id)]]),
   ] }, tr);
   if(!view) {
@@ -92,7 +92,7 @@ export function SessionAccount({ id, request, onChanged, accountNumbers, account
   const sessionPaused = paused || session.paused;
   const occupied = sessionPaused || session.active;
   const switching=sw && sw.phase!=="completed";
-  const accountLabel = hideNames ? privateCaption(session.account_id) : session.account_label || tr("Claude 账号");
+  const accountLabel = hideNames ? privateCaption(session.account_id) : session.account_label || tr("Codex 账号");
   const sourceLabel = hideNames ? accountLabel : session.account_label || session.account_id;
   const canIdentifyTarget = !hideNames || accountNumbers?.has(target) && accountNumbers.get(target) > 0;
   const statusHint = session.account_failure ? tr("需要处理") : switching ? tr("正在交接") : view.unopened ? tr("用其他账号继续") : tr("会话绑定");
@@ -113,8 +113,8 @@ export function SessionAccount({ id, request, onChanged, accountNumbers, account
         ?<p>{tr("原账号：")}{sourceLabel}{tr("。可直接使用同组其他账号继续此会话，原账号历史保留不动。")}</p>
         :<p>{tr("当前账号：")}{sourceLabel}{tr("。会话重连会保持此账号。")}</p>}
       {session.account_failure && <p role="status">{failures[session.account_failure] || tr("本轮发生错误，原会话已保留")}</p>}
-      {sessionPaused && <p role="status">{tr("Claude 已暂停，原会话仍占用此账号，请先继续对话")}</p>}
-      {sw && <p role="status">{sw.phase==="completed"?tr("已接续至"):tr("接续目标：")}{hideNames ? tr("Claude 账号") : sw.target_label}{sw.error && ` · ${redact(sw.error)}`}</p>}
+      {sessionPaused && <p role="status">{tr("Codex 已暂停，原会话仍占用此账号，请先继续对话")}</p>}
+      {sw && <p role="status">{sw.phase==="completed"?tr("已接续至"):tr("接续目标：")}{hideNames ? tr("Codex 账号") : sw.target_label}{sw.error && ` · ${redact(sw.error)}`}</p>}
       <label>{tr("此会话切换授权")}<InlineSelect aria-label={tr("此会话切换授权")} disabled={switching} aria-disabled={busy || switching} value={view.switch_policy} onValueChange={policy=>change({action:"policy",policy})}>
         <option value="ask">{tr("每次询问")}</option><option value="allow">{tr("额度耗尽后自动接续")}</option><option value="wait">{tr("始终等待原账号")}</option>
       </InlineSelect></label>

@@ -282,9 +282,9 @@ def sign_in(url):
     path = url.path.removeprefix("/cai/")
     if not path.startswith("/"):
         path = "/" + path
-    official = {"claude.ai", "claude.com", "platform.claude.com", "platform.anthropic.com", "console.anthropic.com"}
+    official = {"chatgpt.com", "auth.openai.com", "openai.com", "platform.openai.com", "claude.ai", "claude.com", "platform.claude.com", "platform.anthropic.com", "console.anthropic.com"}
     if url.hostname in official:
-        roots = ("/login", "/auth", "/oauth", "/sso", "/sso-callback", "/magic-link", "/desktop/authorize", "/desktop/callback", "/api/auth")
+        roots = ("/login", "/auth", "/oauth", "/authorize", "/sso", "/sso-callback", "/magic-link", "/desktop/authorize", "/desktop/callback", "/api/auth", "/codex/device")
         return any(path == root or path.startswith(root + "/") for root in roots)
     provider = ((url.hostname == "api.workos.com" and path.startswith("/sso/")) or
                 (url.hostname == "accounts.google.com" and path.startswith("/o/oauth2/")))

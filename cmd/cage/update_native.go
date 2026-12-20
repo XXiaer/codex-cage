@@ -32,6 +32,10 @@ func nativeUpdateLauncher(executable, platform string) (string, error) {
 		}
 	case "windows":
 		if strings.EqualFold(filepath.Base(executable), "cage.exe") && strings.EqualFold(filepath.Base(resources), "resources") {
+			codexLauncher := filepath.Join(parent, "CodexCage.exe")
+			if info, err := os.Stat(codexLauncher); err == nil && info.Mode().IsRegular() {
+				return codexLauncher, nil
+			}
 			return filepath.Join(parent, "Cage.exe"), nil
 		}
 	}

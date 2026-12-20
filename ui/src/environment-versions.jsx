@@ -1,38 +1,97 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { RefreshCw } from "lucide-react";
 import { CLAUDE_DESKTOP_UPDATE_CONFIRM } from "./account-desktop-state.mjs";
 import { SafetyMessage } from "./safety-message";
 import { useTranslation } from "./interface-language.mjs";
 
+function waitWithSignal(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason || new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason || new DOMException("Aborted", "AbortError"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 export function EnvironmentVersions({ status, onConfirm }) {
   const tr = useTranslation();
   const [data, setData] = useState(null), [desktop, setDesktop] = useState(null), [error, setError] = useState(""), [loading, setLoading] = useState(false), [starting, setStarting] = useState(false);
-  const readDesktop = () => status.vm_running ? api("/claude-desktop").catch(() => null) : Promise.resolve(null);
+  const mountedRef = useRef(true);
+  const refreshAbortRef = useRef(null);
+  const pollAbortRef = useRef(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      refreshAbortRef.current?.abort();
+      refreshAbortRef.current = null;
+      pollAbortRef.current?.abort();
+      pollAbortRef.current = null;
+    };
+  }, []);
+
+  const readDesktop = (signal) => status.vm_running
+    ? api("/desktop-apps/codex-app/codex/status", undefined, undefined, {}, { signal }).catch(() => null)
+    : Promise.resolve(null);
+
   const refresh = async () => {
-    setLoading(true);
+    refreshAbortRef.current?.abort();
+    const controller = new AbortController();
+    refreshAbortRef.current = controller;
+    if (mountedRef.current) setLoading(true);
     try {
-      const [versions, desktopState] = await Promise.all([api("/environment/versions"), readDesktop()]);
+      const [versions, desktopState] = await Promise.all([
+        api("/environment/versions", undefined, undefined, {}, { signal: controller.signal }),
+        readDesktop(controller.signal),
+      ]);
+      if (!mountedRef.current || controller.signal.aborted) return;
       setData(versions);
       setDesktop(desktopState?.installed ? desktopState : null);
       setError("");
-    } catch (e) { setError(e.message); }
-    finally { setLoading(false); }
+    } catch (e) {
+      if (!mountedRef.current || controller.signal.aborted || e?.name === "AbortError") return;
+      setError(e.message);
+    } finally {
+      if (refreshAbortRef.current === controller) refreshAbortRef.current = null;
+      if (mountedRef.current && !controller.signal.aborted) setLoading(false);
+    }
   };
+
   useEffect(() => {
-    let live = true;
+    const controller = new AbortController();
     setLoading(true);
-    Promise.all([api("/environment/versions"), readDesktop()])
+    Promise.all([
+      api("/environment/versions", undefined, undefined, {}, { signal: controller.signal }),
+      readDesktop(controller.signal),
+    ])
       .then(([next, desktopState]) => {
-        if (!live) return;
+        if (!mountedRef.current || controller.signal.aborted) return;
         setData(next);
         setDesktop(desktopState?.installed ? desktopState : null);
         setError("");
       })
-      .catch((e) => { if (live) setError(e.message); })
-      .finally(() => { if (live) setLoading(false); });
-    return () => { live = false; };
+      .catch((e) => {
+        if (mountedRef.current && !controller.signal.aborted && e?.name !== "AbortError") {
+          setError(e.message);
+        }
+      })
+      .finally(() => {
+        if (mountedRef.current && !controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [status.vm_running, status.job?.running]);
+
   const busy = Boolean(status.job?.running) || starting;
   const update = async (tools) => {
     if (!(await onConfirm({
@@ -40,33 +99,45 @@ export function EnvironmentVersions({ status, onConfirm }) {
       body: "请先保存浏览器和编辑器中的内容。浏览器、编辑器会短暂重启，编辑器内的终端可能结束；工作台终端、项目文件和登录状态会保留。",
       confirm: tools ? "更新工具" : "更新组件",
     }))) return;
+    if (!mountedRef.current) return;
     setStarting(true); setError("");
     try { await api(tools ? "/environment/tools" : "/environment/update", {}); }
-    catch (e) { setError(e.message); }
-    finally { setStarting(false); }
+    catch (e) { if (mountedRef.current) setError(e.message); }
+    finally { if (mountedRef.current) setStarting(false); }
   };
+
   const updateDesktop = async () => {
     const wasRunning = Boolean(desktop?.any_running ?? desktop?.running);
     if (wasRunning && !(await onConfirm(CLAUDE_DESKTOP_UPDATE_CONFIRM))) return;
+    if (!mountedRef.current) return;
+    pollAbortRef.current?.abort();
+    const controller = new AbortController();
+    pollAbortRef.current = controller;
     setStarting(true); setError("");
     try {
-      let job = await api("/claude-desktop/update", {});
+      let job = await api("/desktop-apps/codex-app/codex/update", {}, undefined, {}, { signal: controller.signal });
       while (job?.running) {
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        job = await api("/agent/jobs/" + job.id);
+        await waitWithSignal(500, controller.signal);
+        if (!mountedRef.current || controller.signal.aborted) return;
+        job = await api("/agent/jobs/" + job.id, undefined, undefined, {}, { signal: controller.signal });
       }
+      if (!mountedRef.current || controller.signal.aborted) return;
       if (job?.error || job?.canceled) throw new Error(job.error || tr("操作已取消"));
       await refresh();
     } catch (e) {
+      if (!mountedRef.current || controller.signal.aborted || e?.name === "AbortError") return;
       setError(e.message);
-      const latest = await readDesktop();
-      setDesktop(latest?.installed ? latest : null);
+      const latest = await readDesktop(controller.signal);
+      if (mountedRef.current && !controller.signal.aborted) {
+        setDesktop(latest?.installed ? latest : null);
+      }
     } finally {
-      setStarting(false);
+      if (pollAbortRef.current === controller) pollAbortRef.current = null;
+      if (mountedRef.current) setStarting(false);
     }
   };
   const componentLabels = { current: "已同步", update_required: "需要更新", stopped: "环境已停止", unknown: "暂时无法确认" };
-  const toolNames = { firefox: "浏览器", code_server: "文件编辑器", claude: "Claude Code", mise: "工具版本管理器", node: "Node.js", python: "Python", git: "Git", gh: "GitHub CLI", proxy: "代理核心" };
+  const toolNames = { firefox: "浏览器", code_server: "文件编辑器", codex: "Codex CLI", mise: "工具版本管理器", node: "Node.js", python: "Python", git: "Git", gh: "GitHub CLI", proxy: "代理核心" };
   const toolRows = data?.tools ? Object.entries(toolNames).filter(([key]) => data.tools[key]) : [];
   return (
     <section className="environment-versions" aria-label={tr("环境版本")}>
@@ -77,7 +148,7 @@ export function EnvironmentVersions({ status, onConfirm }) {
         <thead><tr><th>{tr("工具")}</th><th>{tr("当前版本")}</th><th>{tr("受管版本")}</th></tr></thead>
         <tbody>
           {toolRows.map(([key, name]) => <tr key={key}><td>{tr(name)}</td><td>{data.tools[key]?.current || "—"}</td><td>{tr(data.tools[key]?.required || "—")}</td></tr>)}
-          {desktop?.installed && <tr key="claude-desktop"><td>Claude Desktop</td><td>{desktop.version ? `v${desktop.version}` : "—"}</td><td>{tr("官方软件源")}</td></tr>}
+          {desktop?.installed && <tr key="codex-desktop"><td>Codex Desktop</td><td>{desktop.version ? `v${desktop.version}` : "—"}</td><td>{tr("官方软件源")}</td></tr>}
         </tbody>
       </table>}
       {(error || data?.error) && <p role="alert" className="error-message"><SafetyMessage message={error || data.error} /></p>}
@@ -86,7 +157,7 @@ export function EnvironmentVersions({ status, onConfirm }) {
         <button disabled={loading || busy} aria-busy={loading} onClick={refresh}><RefreshCw size={14} className={loading ? "spin" : undefined} aria-hidden="true" />{tr("刷新版本")}</button>
         {data?.components?.update_required && <button className="primary" disabled={busy || !status.vm_running} onClick={() => update(false)}>{tr("更新环境组件")}</button>}
         <button disabled={busy || !data?.tools_update_allowed} onClick={() => update(true)}>{tr("更新环境工具")}</button>
-        {desktop?.installed && <button disabled={busy || !status.vm_running} onClick={updateDesktop}>{tr("更新 Claude Desktop")}</button>}
+        {desktop?.installed && <button disabled={busy || !status.vm_running} onClick={updateDesktop}>{tr("更新 Codex Desktop")}</button>}
       </div>
       <p className="field-help">{tr("组件更新保留虚拟磁盘与终端。工具更新需先启动环境并同步组件，依赖通过已选代理下载；无需放行业务网络，也不会自动恢复已暂停的外网。")}</p>
     </section>

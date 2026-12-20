@@ -196,9 +196,9 @@ export function TokenUsagePanel({ onConfirm }) {
     if (next && next.date<=today) document.getElementById("token-day-"+next.date)?.focus();
   };
   const clear=async()=>{
-    if (await onConfirm({title:tr("清除本地用量统计？"),body:tr("清除已保存的 Token 计数，并从现在起重新统计。Claude Code 原始会话、登录和项目保留。"),confirm:tr("清除统计"),danger:true})) await load({action:"clear"});
+    if (await onConfirm({title:tr("清除本地用量统计？"),body:tr("清除已保存的 Token 计数，并从现在起重新统计。Codex 原始会话、登录和项目保留。"),confirm:tr("清除统计"),danger:true})) await load({action:"clear"});
   };
-  return <section className="token-usage" aria-label={tr("Claude 本地用量")}>
+  return <section className="token-usage" aria-label={tr("Codex 本地用量")}>
     {!data && error && <p className="token-error" role="alert">{tr(error)}<button disabled={busy} onClick={()=>load(undefined)}>{tr("重试")}</button></p>}
     {!data && <p className="token-loading" role="status">{tr("正在读取本地统计…")}</p>}
     {data && <>
@@ -267,7 +267,7 @@ export function TokenUsagePanel({ onConfirm }) {
         {!data.enabled && <p className="token-notice" role="status">{tr("统计已暂停，已保存的计数继续保留。")}</p>}
         {snapshot?.pending && <p className="token-notice" role="status">{tr("部分记录尚未读完，将在后续采集中继续处理。")}</p>}
         {snapshot?.invalid_records>0 && <p className="token-notice" role="status">{tr("有 {0} 条记录无法解析，当前统计可能不完整。", snapshot.invalid_records.toLocaleString(locale))}</p>}
-        {rows.length===0 && <p className="token-empty">{tr("尚无可统计的 Token 记录。运行 Claude Code 或 Desktop Code 后刷新；已有历史会从仍保留的日志中读取。")}</p>}
+        {rows.length===0 && <p className="token-empty">{tr("尚无可统计的 Token 记录。运行 Codex CLI 或 Codex Desktop 后刷新；已有历史会从仍保留的日志中读取。")}</p>}
       </div>
       {breakdown.length>0 && <section className="token-breakdown" aria-labelledby="token-breakdown-title">
         <div className="token-section-heading"><h3 id="token-breakdown-title">{tr("按运行入口分布")}</h3><span>{tr("{0} 年", activeYear)} · {tr(tokenMetrics.find(([key])=>key===metric)?.[1])}</span></div>

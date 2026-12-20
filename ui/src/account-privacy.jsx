@@ -42,7 +42,7 @@ export function AccountPrivacyToggle() {
   const tr = useTranslation();
   const hidden = useAccountPrivacy();
   const Icon = hidden ? EyeOff : Eye;
-  const label = tr("隐藏 Claude 账号名和邮箱");
+  const label = tr("隐藏 Codex 账号名和邮箱");
   return <button type="button" className={`claude-scheduling-trigger${hidden ? " open" : ""}`}
     aria-pressed={hidden} aria-label={label} title={label} onClick={togglePrivacy}>
     <Icon size={15} aria-hidden="true" />

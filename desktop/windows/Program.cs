@@ -38,7 +38,7 @@ internal static class Program
             return SmokeOutput == null ? 0 : 3;
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Backend.Report(e.ExceptionObject is Exception error ? error.ToString() : "Unhandled native exception").GetAwaiter().GetResult();
         Application.ThreadException += (_, e) => {
-            Backend.Report(e.Exception.ToString()).GetAwaiter().GetResult();
+            _ = Backend.Report(e.Exception.ToString());
             using var dialog = new ThreadExceptionDialog(e.Exception);
             if (dialog.ShowDialog() == DialogResult.Abort) Application.Exit();
         };
@@ -55,7 +55,7 @@ internal static class Program
         if (RuntimeInformation.ProcessArchitecture != architecture || Environment.OSVersion.Version.Build < minimumBuild)
         {
             if (SmokeOutput == null)
-                MessageBox.Show(InterfaceLanguage.Text("Cage 需要匹配的原生 Windows 架构。x64 需要 Windows 10 22H2 或更高版本，ARM64 需要 Windows 11 24H2 或更高版本。"), "Cage");
+                MessageBox.Show(InterfaceLanguage.Text("Codex Cage 需要匹配的原生 Windows 架构。x64 需要 Windows 10 22H2 或更高版本，ARM64 需要 Windows 11 24H2 或更高版本。"), "Codex Cage");
             return 1;
         }
         var key = InstanceKey();
@@ -75,16 +75,20 @@ internal static class Program
                     // mutex then passes to this launch, which opens here.
                     try { owner = mutex.WaitOne(TimeSpan.FromSeconds(15)); }
                     catch (AbandonedMutexException) { owner = true; }
-                    if (!owner) MessageBox.Show(InterfaceLanguage.Text("Cage 已在运行，但窗口暂时无法唤起。请从任务栏打开 Cage。"), "Cage");
+                    if (!owner) MessageBox.Show(InterfaceLanguage.Text("Codex Cage 已在运行，但窗口暂时无法唤起。请从任务栏打开 Codex Cage。"), "Codex Cage");
                 }
+            }
+            catch (DifferentCageInstanceException)
+            {
+                MessageBox.Show(InterfaceLanguage.Text("检测到另一版本的 Cage 正在使用同一配置目录，请先完全退出后再打开 Codex Cage。"), "Codex Cage");
             }
             // CurrentUserOnly rejects a pipe whose owner is the other elevation's
             // default owner (the user or Administrators) with UnauthorizedAccessException.
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                MessageBox.Show(InterfaceLanguage.Text("Cage 已在运行，但窗口暂时无法唤起。请从任务栏打开 Cage。"), "Cage");
+                MessageBox.Show(InterfaceLanguage.Text("Codex Cage 已在运行，但窗口暂时无法唤起。请从任务栏打开 Codex Cage。"), "Codex Cage");
             }
-            catch (TimeoutException) { MessageBox.Show(InterfaceLanguage.Text("Cage 正在启动，请稍候。"), "Cage"); }
+            catch (TimeoutException) { MessageBox.Show(InterfaceLanguage.Text("Codex Cage 正在启动，请稍候。"), "Codex Cage"); }
             if (!owner) return 0;
         }
         // Held, never locked: its existence tells a later launch that this
@@ -92,13 +96,30 @@ internal static class Program
         using var onThisDesktop = new Mutex(false, desktopMarker);
         using var form = new MainWindow();
         using var cancellation = new CancellationTokenSource();
-        _ = Task.Run(() => SingleInstance.Serve(key,
-            () => { if (form.IsHandleCreated) form.BeginInvoke(form.RestoreWindow); },
-            () => { if (form.IsHandleCreated) form.BeginInvoke(form.HandOver); },
+        void InvokeOnForm(Action action)
+        {
+            try
+            {
+                if (!form.IsDisposed && form.IsHandleCreated) form.BeginInvoke(action);
+            }
+            catch (ObjectDisposedException) { }
+            catch (InvalidOperationException) { }
+        }
+        var wakeServer = Task.Run(() => SingleInstance.Serve(key,
+            () => InvokeOnForm(form.RestoreWindow),
+            () => InvokeOnForm(form.HandOver),
             cancellation.Token));
+        Task? cliUpdateServer = null;
         // The wake pipe remains available while a terminal downloads an update.
-        form.Shown += (_, _) => _ = Task.Run(() => CliUpdatePipe.Serve(key, form.RunCLIUpdate, cancellation.Token));
-        Application.Run(form); cancellation.Cancel();
+        form.Shown += (_, _) => cliUpdateServer = Task.Run(() => CliUpdatePipe.Serve(key, form.RunCLIUpdate, cancellation.Token));
+        Application.Run(form);
+        cancellation.Cancel();
+        try
+        {
+            var pending = cliUpdateServer == null ? [wakeServer] : new[] { wakeServer, cliUpdateServer };
+            Task.WaitAll(pending, TimeSpan.FromSeconds(2));
+        }
+        catch (AggregateException) { }
         if (SmokeOutput == null) return 0;
         try
         {

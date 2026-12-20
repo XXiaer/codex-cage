@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { desktopTitle } from "./account-desktop-state.mjs";
 import { api } from "./api";
-import { signInHistoryHint } from "./backend-message.mjs";
 import { useTranslation } from "./interface-language.mjs";
 import { Modal } from "./modal";
 
@@ -38,8 +37,8 @@ export function LoginReturnDialog({ anchor, tab, windows = [], originalTabs = []
   return createPortal(<Modal title={tr("邮箱验证")} anchor={anchor} onClose={close}>
       <div className="modal-body login-return">
         {status > 0 && <p role="status">{tr("邮箱验证失败（HTTP {0}）", status)}</p>}
-        <p>{tr(signInHistoryHint)}</p>
-        {(!tab || verification) && <p>{tr("链接过期后，请在原浏览器申请新邮件。若 Claude 提示无法完成登录，请停止重试并联系 Claude 支持。")}</p>}
+        <p>{tr("邮箱验证码请填回原登录网页。只有 Codex 授权码才填入终端。")}</p>
+        {(!tab || verification) && <p>{tr("链接过期后，请在原浏览器申请新邮件。若 Codex 提示无法完成登录，请停止重试并联系支持。")}</p>}
         {onCancelLogin && <button type="button" onClick={() => { close(); onCancelLogin(); }}>{tr("取消授权")}</button>}
         {windows.map(entry => <button type="button" key={entry.id} onClick={() => { close(); focus(entry); }}>
           {desktopTitle(entry)}

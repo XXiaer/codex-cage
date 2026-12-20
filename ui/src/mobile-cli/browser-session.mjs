@@ -78,7 +78,7 @@ export function framePoint(rect, frame, x, y) {
 export function connectDisplay(stage, update, id, start, tool, initialURL, options = {}) {
   const desktop = tool === "desktop";
   const request = desktop ? desktopRequest : browserRequest;
-  const toolName = desktop ? "Claude Desktop" : mobileText("远程浏览器");
+  const toolName = desktop ? "Codex Desktop" : mobileText("远程浏览器");
   let waitingSince = 0, homeNotice = "";
   const base = "/" + id;
   let alive = true, visible = true, opened = false, opening = true, writing = false;
@@ -308,7 +308,7 @@ export function connectDisplay(stage, update, id, start, tool, initialURL, optio
     try {
       const body = {id, ...viewportSize(stage)};
       if (tool === "browser" && initialURL) body.url = initialURL;
-      if (tool === "claude") body.url = "https://claude.ai/";
+      if (tool === "claude") body.url = "https://chatgpt.com/codex";
       const result = await request("/open", {body});
       if (result?.id !== id) throw new Error(mobileText("主机未确认这次画面连接。"));
       if (tool === "browser" && typeof result.home_notice === "string") homeNotice = result.home_notice;

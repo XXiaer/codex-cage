@@ -42,6 +42,14 @@ func windowsApplicationDataDirectory(app, platform string) string {
 	if platform != "windows" {
 		return ""
 	}
+	if codexMarker, err := os.ReadFile(filepath.Join(app, "CodexCage.install-id")); err == nil {
+		id := strings.TrimSpace(string(codexMarker))
+		if id == "io.github.xxiaer.codex-cage" || id == "local.codex-cage.custom" {
+			if info, err := os.Stat(filepath.Join(app, "CodexCage.exe")); err == nil && info.Mode().IsRegular() {
+				return filepath.Join(app, "CageData")
+			}
+		}
+	}
 	marker, err := os.ReadFile(filepath.Join(app, "Cage.install-id"))
 	if err != nil || string(marker) != "io.github.lee-xeo.claude-cage" {
 		return ""

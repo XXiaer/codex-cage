@@ -29,7 +29,7 @@ import (
 var maintenanceOrigins = map[string]bool{
 	"deb.debian.org": true, "security.debian.org": true,
 	"github.com": true, "objects.githubusercontent.com": true, "release-assets.githubusercontent.com": true,
-	"registry.npmjs.org": true, "downloads.claude.ai": true, "deb.nodesource.com": true,
+	"registry.npmjs.org": true, "deb.nodesource.com": true,
 }
 
 type maintenanceProxy struct {

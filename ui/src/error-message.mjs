@@ -20,7 +20,7 @@ export function operationName(path = "", method = "GET") {
   if (path === "/client/notifications") return reading ? "读取通知设置" : "保存通知设置";
   if (path.startsWith("/api/mobile/cli")) return reading ? "读取会话消息" : "提交会话操作";
   if (path.startsWith("/api/mobile/browser")) return "连接电脑上的浏览器";
-  if (path.startsWith("/api/mobile/desktop")) return "连接电脑上的 Claude Desktop";
+  if (path.startsWith("/api/mobile/desktop")) return "连接电脑上的 Codex Desktop";
   if (path.startsWith("/environment/resources")) return reading ? "读取资源配置" : "应用资源配置";
   if (path === "/environment/initialization") return reading ? "读取初始化进度" : "保存初始化状态";
   if (path.startsWith("/environment/versions")) return "读取环境组件版本";
@@ -47,8 +47,9 @@ export function operationName(path = "", method = "GET") {
   if (path.startsWith("/diagnostics/export")) return "导出诊断日志";
   if (path.startsWith("/diagnostics")) return "读取诊断日志";
   if (path.startsWith("/projects")) return "连接项目目录";
+  if (path.startsWith("/codex-accounts")) return reading ? "读取 Codex 账号" : "管理 Codex 账号";
   if (path.startsWith("/account")) return "处理账户操作";
-  if (path.startsWith("/claude-desktop")) return "操作 Claude Desktop";
+  if (path.startsWith("/claude-desktop")) return "操作 Codex Desktop";
   if (path.startsWith("/desktop-instances")) return reading ? "读取 Desktop 实例" : "操作 Desktop 实例";
   if (path === "/token-usage") return reading ? "读取本地用量统计" : "更新本地用量统计";
   if (path.startsWith("/terminals")) return "连接终端";

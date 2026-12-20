@@ -22,19 +22,19 @@ test("hidden account captions keep only the Cage number", () => {
   assert.equal(accountCaption(profile, false, tr), "#12 Personal alias");
   assert.equal(accountCaption({ ...profile, label: "" }, false, tr), "#12 private@example.invalid");
   assert.equal(accountCaption(profile, true, tr), "#12");
-  assert.equal(accountCaption({ ...profile, number: 0 }, true, tr), "[Claude 账号]");
+  assert.equal(accountCaption({ ...profile, number: 0 }, true, tr), "[Codex 账号]");
 });
 
 test("masked Desktop rows keep their number in the text", () => {
   const first = { id: "a1", number: 1, label: "Personal alias" };
   const second = { id: "a2", number: 2, label: "private@example.invalid" };
   const rows = [first, second].map((item) => desktopRowLabel(anonymousDesktop(item, tr)));
-  assert.deepEqual(rows, ["#01 [Claude 账号]", "#02 [Claude 账号]"]);
+  assert.deepEqual(rows, ["#01 [Codex 账号]", "#02 [Codex 账号]"]);
   assert.ok(!rows.some(exposes));
   // The tooltip and the row now read the same.
   assert.equal(rows[0], desktopTitle(anonymousDesktop(first, tr)));
   assert.equal(desktopRowLabel(anonymousDesktop({ id: "default", label: "Personal alias" }, tr)), "[默认 Desktop]");
-  assert.equal(desktopRowLabel(anonymousDesktop({ id: "x", number: 0, label: "Personal alias" }, tr)), "[Claude 账号]");
+  assert.equal(desktopRowLabel(anonymousDesktop({ id: "x", number: 0, label: "Personal alias" }, tr)), "[Codex 账号]");
   // Shown names are unchanged: the number stays in the icon only.
   assert.equal(desktopRowLabel(first), "Personal alias");
 });
@@ -42,7 +42,7 @@ test("masked Desktop rows keep their number in the text", () => {
 test("actions started from a masked Desktop keep the stored name", () => {
   const stored = { id: "a1", number: 1, label: "Personal alias", running: true };
   const masked = anonymousDesktop(anonymousDesktop(stored, tr), tr);
-  assert.equal(masked.label, "[Claude 账号]");
+  assert.equal(masked.label, "[Codex 账号]");
   assert.equal(originalDesktop(masked), stored);
   assert.equal(originalDesktop(stored), stored);
   // act() places the account in pane state; with the original it is restored
@@ -86,8 +86,8 @@ test("hidden messages mask account names but keep what happened", () => {
     ["guest: login failed for private@example.invalid (exit 1)", "guest: login failed for #12 (exit 1)"],
     ["Personal 与 Team (a+b) 不在同一分组", "#03 与 #04 不在同一分组"],
     ["普通终端 detected@example.invalid · Private Org", "普通终端 [普通终端账号] · [普通终端账号]"],
-    ["Private desk one 无法打开", "[Claude 账号] 无法打开"],
-    ["unknown someone-else@corp.example rejected", "unknown [Claude 账号] rejected"],
+    ["Private desk one 无法打开", "[Codex 账号] 无法打开"],
+    ["unknown someone-else@corp.example rejected", "unknown [Codex 账号] rejected"],
   ];
   for (const [raw, shown] of cases) {
     const result = redact(raw);
@@ -101,7 +101,7 @@ test("hidden messages mask account names but keep what happened", () => {
   for (const empty of ["", undefined, null]) assert.equal(redact(empty), empty);
   assert.equal(showText("private@example.invalid"), "private@example.invalid");
   // Without a registry (the phone page) emails are still masked.
-  assert.equal(accountRedactor({}, tr)("failed for private@example.invalid"), "failed for [Claude 账号]");
+  assert.equal(accountRedactor({}, tr)("failed for private@example.invalid"), "failed for [Codex 账号]");
 });
 
 test("a name inside an email cannot expose part of the address or corrupt failure text", () => {
@@ -110,10 +110,10 @@ test("a name inside an email cannot expose part of the address or corrupt failur
     { number: 6, label: "a" },
     { number: 7, name: "user" },
   ] }, tr);
-  assert.equal(redact("failed: user@example.com, other@example.com"), "failed: [Claude 账号], [Claude 账号]");
+  assert.equal(redact("failed: user@example.com, other@example.com"), "failed: [Codex 账号], [Codex 账号]");
   assert.equal(redact("a failed for known@example.com"), "#06 failed for #05");
-  assert.equal(redact("example: user (other+a@else.invalid)"), "#05: #07 ([Claude 账号])");
-  assert.equal(redact("失败：user@example.com，未登录"), "失败：[Claude 账号]，未登录");
+  assert.equal(redact("example: user (other+a@else.invalid)"), "#05: #07 ([Codex 账号])");
+  assert.equal(redact("失败：user@example.com，未登录"), "失败：[Codex 账号]，未登录");
 });
 
 test("account views reset editors and use the masked labels", () => {

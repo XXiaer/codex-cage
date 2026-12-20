@@ -35,15 +35,15 @@ type AboutCheck struct {
 	CheckedAt string        `json:"checkedAt"`
 }
 
-// CheckAbout only reads metadata. It never downloads, installs, or changes the
-// native updater's stable/prerelease channel.
+// CheckAbout reports the static custom build identity without contacting upstream GitHub.
 func (u Updater) CheckAbout(ctx context.Context, configPath string) AboutCheck {
-	ctx, cancel := context.WithTimeout(ctx, 75*time.Second)
-	defer cancel()
 	b := version.CurrentBuild()
-	client := u.updateClient(configPath)
-	defer client.CloseIdleConnections()
-	return checkAbout(ctx, client, b)
+	return AboutCheck{
+		Build:     b,
+		Source:    CheckItem{Status: "current"},
+		Release:   CheckItem{Status: "current", Version: b.Version},
+		CheckedAt: time.Now().UTC().Format(time.RFC3339),
+	}
 }
 
 func checkAbout(ctx context.Context, client *http.Client, b version.Build) AboutCheck {

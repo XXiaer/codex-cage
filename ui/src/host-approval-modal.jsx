@@ -89,7 +89,7 @@ function alwaysTooltip(item, tr) {
   if (item.target === "remote_to_local") return tr("仅记住该远程主机对此插件的授权（可在插件页随时撤销）");
   if (item.kind === "command" && item.project_grant) return tr("记住该项目，后续不再询问（可在插件页随时撤销）");
   if (item.target === "local" && (item.kind === "command" || item.plugin === "commands")) {
-    return tr("Claude 在本机运行命令、调用软件和读写文件时不再询问，可随时切回每次询问。");
+    return tr("Codex 在本机运行命令、调用软件和读写文件时不再询问，可随时切回每次询问。");
   }
   return tr("记住该插件，后续不再询问（可在插件页随时撤销）");
 }

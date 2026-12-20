@@ -756,15 +756,15 @@ export function SettingsPanel({
                   </div>
                   <div className="settings-row">
                     <div className="settings-row-copy">
-                      <strong>{tr("Claude 终端启动命令")}</strong>
+                      <strong>{tr("Codex 终端启动命令")}</strong>
                     </div>
                     <div className="settings-row-control settings-row-control--wide">
                       <input
                         className="settings-mono-input"
-                        aria-label={tr("Claude 终端启动命令")}
-                        value={draft.claude_terminal_command ?? "claude"}
+                        aria-label={tr("Codex 终端启动命令")}
+                        value={draft.claude_terminal_command ?? "codex"}
                         onChange={(e) => update("claude_terminal_command", e.target.value)}
-                        placeholder="claude"
+                        placeholder="codex"
                         maxLength={4096}
                         spellCheck="false"
                         autoComplete="off"
@@ -773,7 +773,7 @@ export function SettingsPanel({
                   </div>
                 </div>
                 <div className="settings-card">
-                  {typeof current.balanced_display === "boolean" && <label className="settings-row settings-switch-row" title={tr("降低浏览器和 Claude Desktop 的清晰度，Linux 环境同时减少 Claude Desktop 的动效。下次启动环境时生效。")}>
+                  {typeof current.balanced_display === "boolean" && <label className="settings-row settings-switch-row" title={tr("降低浏览器和 Codex 桌面端的清晰度，Linux 环境同时减少动效。下次启动环境时生效。")}>
                     <span className="settings-row-copy">
                       <strong>{tr("优先流畅")}</strong>
                       <small>{tr("下次启动环境时生效。")}</small>
@@ -798,7 +798,7 @@ export function SettingsPanel({
                   </label>
                   <label className="settings-row settings-switch-row">
                     <span className="settings-row-copy">
-                      <strong>{tr("本机启动的 Claude 正常退出后关闭标签")}</strong>
+                      <strong>{tr("本机启动的 Codex 正常退出后关闭标签")}</strong>
                       <small>{tr("默认关闭。停止、断开连接或锁定时保留已结束的标签。")}</small>
                     </span>
                     <input type="checkbox" role="switch" checked={Boolean(draft.auto_dismiss_host_terminals)}

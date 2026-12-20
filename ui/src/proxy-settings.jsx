@@ -915,7 +915,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, onSetupSt
         <p>{tr("单节点适合能直接连上的海外节点；如果你的住宅 IP、家宽或独享节点需要通过机场或中转机才能连上，请选择「链式代理」：")}</p>
         <ul>
           <li>{tr("第 1 跳（中转代理）：选本机能直接连上的节点（如机场订阅或 Clash 里的日常节点），负责把流量转发出去。也可以切为「自动切换组」，中转断线时自动切到同组可用节点，最终出口 IP 始终不变。")}</li>
-          <li>{tr("第 2 跳（最终出口）：选你想让 Claude 和目标网站看到的节点（如静态住宅 IP、独立 SOCKS5/HTTP/SSH 节点）。两个节点可以来自不同来源。")}</li>
+          <li>{tr("第 2 跳（最终出口）：选你想让 Codex 和目标网站看到的节点（如静态住宅 IP、独立 SOCKS5/HTTP/SSH 节点）。两个节点可以来自不同来源。")}</li>
         </ul>
       </div>
       <ol className="proxy-help-steps">
@@ -1447,7 +1447,7 @@ export function ProxySettings({ status, onApplied, onConfirm, onDirty, onSetupSt
                               ))}
                             </InlineSelect>
                             <small>
-                              {tr("目标网站和 Claude 看到此节点的出口 IP 与地区")}
+                              {tr("目标网站和 Codex 看到此节点的出口 IP 与地区")}
                             </small>
                           </>
                         ) : (

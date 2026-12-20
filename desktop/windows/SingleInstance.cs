@@ -1,9 +1,15 @@
+using System.Diagnostics;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
 namespace Cage.Windows;
+
+internal sealed class DifferentCageInstanceException : IOException
+{
+    internal DifferentCageInstanceException() : base("检测到另一版本的 Cage 正在使用同一配置目录，请先完全退出后再打开 Codex Cage。") { }
+}
 
 // One desktop window per user and profile. Its mutex and wake pipe are shared
 // by the whole logon session, but a session can hold several Win32 desktops
@@ -56,8 +62,27 @@ internal static class SingleInstance
     {
         using var client = new NamedPipeClientStream(".", "Cage-" + key, PipeDirection.Out, PipeOptions.CurrentUserOnly);
         client.Connect(3000);
+        if (!CliUpdatePipe.GetNamedPipeServerProcessId(client.SafePipeHandle, out int server))
+            throw new IOException("无法确认已运行实例的程序身份");
+        try
+        {
+            using var process = Process.GetProcessById(server);
+            var image = Backend.ProcessImage(process);
+            if (process.HasExited)
+                throw new IOException("已运行实例已退出");
+            if (!Backend.SameFile(image, Environment.ProcessPath!))
+                throw new DifferentCageInstanceException();
+        }
+        catch (ArgumentException error)
+        {
+            throw new IOException("无法定位已运行实例进程", error);
+        }
+        catch (System.ComponentModel.Win32Exception error)
+        {
+            throw new UnauthorizedAccessException("无法校验已运行实例的程序身份", error);
+        }
         // Only the process the user just started may bring another to the front.
-        if (request == Wake && CliUpdatePipe.GetNamedPipeServerProcessId(client.SafePipeHandle, out int server))
+        if (request == Wake)
             AllowSetForegroundWindow(server);
         client.WriteByte(request);
     }

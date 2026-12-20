@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/Lee-xeo/Claude-Cage/internal/appupdate/catalog"
@@ -143,15 +145,33 @@ func TestChecksumListMustAgreeAndBelongToSameRelease(t *testing.T) {
 	}
 }
 func TestPrivateReleaseAndMissingProxyDoNotReportCurrent(t *testing.T) {
-	// Keep this failure test independent of the host's actual network settings.
-	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
+	// Keep this test independent of the host's actual network settings and verify
+	// that the custom Codex Cage build reports current without any network calls.
+	var proxyHits atomic.Int32
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		proxyHits.Add(1)
+		http.Error(w, "unexpected network request", http.StatusBadGateway)
+	}))
+	defer proxy.Close()
+	t.Setenv("HTTPS_PROXY", proxy.URL)
+	t.Setenv("HTTP_PROXY", proxy.URL)
 	t.Setenv("NO_PROXY", "")
 	t.Setenv("no_proxy", "")
 	if _, err := findRelease(context.Background(), responseClient(`{"message":"Not Found"}`, 404), "0.1.0"); err == nil || !strings.Contains(err.Error(), "HTTP 404") {
 		t.Fatal(err)
 	}
+	managedOpened := false
+	u := Updater{OpenManaged: func(context.Context, string) (*http.Transport, error) {
+		managedOpened = true
+		return nil, context.Canceled
+	}}
+	config := filepath.Join(t.TempDir(), "config.json")
+	state, err := u.Check(context.Background(), config)
+	if err != nil || state.Phase != "current" || managedOpened || proxyHits.Load() != 0 {
+		t.Fatalf("Check: err=%v state=%+v managedOpened=%v proxyHits=%d", err, state, managedOpened, proxyHits.Load())
+	}
 	var output bytes.Buffer
-	if code := (Updater{}).Run(filepath.Join(t.TempDir(), "config.json"), []string{"check"}, &output); code == 0 || strings.Contains(output.String(), `"phase":"current"`) {
-		t.Fatal(code, output.String())
+	if code := u.Run(config, []string{"check"}, &output); code != 0 || !strings.Contains(output.String(), `"phase":"current"`) || managedOpened || proxyHits.Load() != 0 {
+		t.Fatalf("Run: code=%d output=%s managedOpened=%v proxyHits=%d", code, output.String(), managedOpened, proxyHits.Load())
 	}
 }

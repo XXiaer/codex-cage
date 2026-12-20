@@ -729,7 +729,7 @@ export function AppearanceSettings() {
           </SettingRow>
           <SettingRow
             label={tr("同步环境内部主题")}
-            description={tr("将环境内的浏览器、编辑器、桌面应用与 Claude Code 同步为相同的浅色或深色主题。")}
+            description={tr("将环境内的浏览器、编辑器、桌面应用与 Codex CLI 同步为相同的浅色或深色主题。")}
           >
             <label className="appearance-switch">
               <input

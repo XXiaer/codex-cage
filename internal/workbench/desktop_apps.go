@@ -207,7 +207,7 @@ func (m *desktopAppOpManager) clearError(appID string) {
 	}
 }
 
-func (m *desktopAppOpManager) cancelAndWait(appID string) {
+func (m *desktopAppOpManager) cancelAndWait(appID string) bool {
 	m.mu.Lock()
 	op := m.ops[appID]
 	var done chan struct{}
@@ -222,10 +222,12 @@ func (m *desktopAppOpManager) cancelAndWait(appID string) {
 		}
 	}
 	m.mu.Unlock()
+	canceled := done != nil
 	if done != nil {
 		<-done
 	}
 	m.clearError(appID)
+	return canceled
 }
 
 func (m *desktopAppOpManager) cancelAll() {
@@ -471,6 +473,13 @@ func (s *Server) desktopApp(w http.ResponseWriter, r *http.Request) {
 		displayResizeReply(w, size, scale, output)
 		return
 	case "start", "stop":
+		if target.id == desktopAppInstance(codexAppPluginName, codexAppID) {
+			if !s.codexSwitchMu.TryLock() {
+				http.Error(w, "Codex 正在切换账号，请稍候", http.StatusConflict)
+				return
+			}
+			s.codexSwitchMu.Unlock()
+		}
 		reply, code, err := s.desktopAppOps.start(s, target, action, func(ctx context.Context) error {
 			return s.runDesktopAppSession(ctx, target, action)
 		})
@@ -520,7 +529,13 @@ func (s *Server) changeDesktopApp(t desktopAppTarget, action string) error {
 			allowedAPTAppID:   plan.allowedAPTAppID,
 			unreviewedPlugin:  plan.unreviewedPlugin,
 		}
-		return runInstallMaintenanceScript(s.operationContext(), s.configPath, script, opts, s.jobs.execution(), s.jobs.execution())
+		err = runInstallMaintenanceScript(s.operationContext(), s.configPath, script, opts, s.jobs.execution(), s.jobs.execution())
+		if err == nil && t.id == desktopAppInstance(codexAppPluginName, codexAppID) {
+			if wrapErr := s.ensureCodexCLIWrapper(s.operationContext(), true); wrapErr != nil {
+				diagnostics.Log("warn", "codex-accounts", "sync codex wrapper after app "+action+" failed: "+wrapErr.Error())
+			}
+		}
+		return err
 	case "remove":
 		s.setMessage("正在卸载 " + title + "…")
 		return s.runDesktopScript(desktopAppRemoveScript(t), 5*time.Minute)

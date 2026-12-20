@@ -392,7 +392,7 @@ func RequiredToolVersions() map[string]string {
 			result["gh"] = value
 		}
 	}
-	result["claude"] = "官方最新版（下载时解析）"
+	result["codex"] = "随 Codex Desktop / 官方源管理"
 	return result
 }
 
@@ -408,7 +408,13 @@ cage_apt_get install -y --no-install-recommends xsettingsd || echo 'xsettingsd i
 cage_install_tool mise
 cage_install_tool gh
 cage_install_tool code-server
-cage_install_tool claude
+if [ -x /usr/lib/chatgpt/resources/codex ] && [ ! -e /usr/local/bin/codex ]; then
+  sudo tee /usr/local/bin/codex >/dev/null <<'CODEX_WRAP'
+#!/bin/sh
+exec /usr/lib/chatgpt/resources/codex "$@"
+CODEX_WRAP
+  sudo chmod 0755 /usr/local/bin/codex
+fi
 printf 'Cage tool packages are ready; applying browser and editor components.\n'
 `
 }

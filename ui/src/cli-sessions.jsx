@@ -167,7 +167,7 @@ export function ArchivedSessions({ request = desktopSessionRequest, ready, onRes
     {progress && <p role="status" className="archive-note">{tr("正在处理") + " "}{progress.done} / {progress.total}{" " + tr("个会话…")}</p>}
     {resultMessage && <p role="status" className="archive-note">{resultMessage}</p>}
     {bulkConfirm && <div className="archive-confirm" role="group" aria-label={tr("确认批量永久删除会话")}>
-      <p>{tr("永久删除所选的") + " "}{bulkConfirm.length}{" " + tr("个会话及其 Claude Code 原始对话和子代理记录？此操作无法撤销。")}</p>
+      <p>{tr("永久删除所选的") + " "}{bulkConfirm.length}{" " + tr("个会话及其 Codex 原始对话和子代理记录？此操作无法撤销。")}</p>
       <div className="archived-session-actions"><button className="archive-button" disabled={busy} onClick={() => setBulkConfirm(null)}>{tr("取消")}</button>
         <button className="archive-button archive-delete" disabled={busy || !ready} onClick={() => change(bulkConfirm, "purge")}>{tr("永久删除所选会话")}</button></div>
     </div>}
@@ -198,13 +198,13 @@ export function ArchivedSessions({ request = desktopSessionRequest, ready, onRes
           </div>
           {session.deleting && <p className="archive-note">{tr("永久删除尚未完成，连接恢复后可重试。")}</p>}
           {confirming === session.id && <div className="archive-confirm" role="group" aria-label={tr("确认永久删除会话")}>
-            <p>{tr("永久删除“")}{session.title || tr("新会话")}{tr("”及其 Claude Code 原始对话和子代理记录？此操作无法撤销。")}</p>
+            <p>{tr("永久删除“")}{session.title || tr("新会话")}{tr("”及其 Codex 原始对话和子代理记录？此操作无法撤销。")}</p>
             <div className="archived-session-actions"><button className="archive-button" disabled={busy} onClick={() => setConfirming("")}>{tr("取消")}</button>
               <button className="archive-button archive-delete" disabled={busy || !ready} onClick={() => change([session], "purge")}>{tr("永久删除")}</button></div>
           </div>}
         </article>;
       })}</div>
     </section>)}
-    {!ready && <p className="archive-note">{tr("启动主机环境后可以永久删除 Claude Code 原始记录。")}</p>}
+    {!ready && <p className="archive-note">{tr("启动主机环境后可以永久删除 Codex 原始记录。")}</p>}
   </section>;
 }

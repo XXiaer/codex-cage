@@ -83,10 +83,10 @@ func (m *terminalManager) startReplacing(input terminalRequest, cmd *exec.Cmd, w
 	}
 	m.sequence++
 	title := fmt.Sprintf("终端 %d", m.sequence)
-	if kind == "claude" {
-		title = fmt.Sprintf("Claude %d", m.sequence)
+	if kind == "codex" || kind == "claude" {
+		title = fmt.Sprintf("Codex %d", m.sequence)
 	} else if kind == "claude-login" {
-		title = "Claude 账号登录"
+		title = "Codex 账号登录"
 	}
 	session := newTerminalSession(file)
 	session.programStatus.id = input.programStatusID
@@ -563,14 +563,14 @@ func (s *Server) createTerminalLocked(input terminalRequest) (*terminalSession, 
 	// A completed login replays the original request; recheck the option
 	// against the current launcher instead of starting a normal terminal.
 	if input.Worktree != nil {
-		if input.Kind != "claude" || input.sharedID != "" || input.loginDraft != nil {
+		if (input.Kind != "claude" && input.Kind != "codex") || input.sharedID != "" || input.loginDraft != nil {
 			return nil, errTerminalWorktreeKind
-		}
-		if command != "claude" {
-			return nil, errTerminalWorktreeLauncher
 		}
 		if !validTerminalWorktree(*input.Worktree) {
 			return nil, errTerminalWorktreeName
+		}
+		if input.Kind == "claude" && command != "claude" {
+			return nil, errTerminalWorktreeLauncher
 		}
 	}
 	if !s.vmRunning() || s.busy() {
@@ -583,7 +583,7 @@ func (s *Server) createTerminalLocked(input terminalRequest) (*terminalSession, 
 			return nil, err
 		}
 	}
-	if input.Kind != "" && input.Kind != "shell" && input.Kind != "claude" && input.Kind != "claude-login" {
+	if input.Kind != "" && input.Kind != "shell" && input.Kind != "codex" && input.Kind != "claude" && input.Kind != "claude-login" {
 		return nil, errors.New("终端类型无效")
 	}
 	managed := input.Kind == "claude" || input.Kind == "claude-login"
@@ -694,6 +694,39 @@ func (s *Server) createTerminalLocked(input terminalRequest) (*terminalSession, 
 		if err != nil {
 			return nil, err
 		}
+	} else if input.Kind == "codex" && worktree != "" {
+		ws := strings.TrimRight(guestPath(workspace), "/")
+		wtRoot := ws + "/.codex/worktrees"
+		wtPath := wtRoot + "/" + worktree
+		branch := "worktree-" + worktree
+		excludeFile := ws + "/.git/info/exclude"
+		launchBody := terminalScript(wtPath, "codex", launchCommand, input.programStatusID)
+		fallbackBody := terminalEnvironment(ws, input.programStatusID) + "bash -l"
+		script = fmt.Sprintf(
+			"if [ -d %s ]; then mkdir -p %s && (grep -qxF '.codex/worktrees/' %s 2>/dev/null || printf '\\n.codex/worktrees/\\n' >> %s); fi; "+
+				"if [ ! -d %s ]; then "+
+				"if mkdir -p %s && (if git -C %s show-ref --verify --quiet refs/heads/%s; then git -C %s worktree add %s %s; else git -C %s worktree add -b %s %s; fi); then "+
+				"%s; "+
+				"else printf '\\n创建 Codex 独立工作树失败，已回退到项目根目录终端。\\n' >&2; %s; fi; "+
+				"else %s; fi",
+			shellescape.Quote(ws+"/.git"),
+			shellescape.Quote(ws+"/.git/info"),
+			shellescape.Quote(excludeFile),
+			shellescape.Quote(excludeFile),
+			shellescape.Quote(wtPath),
+			shellescape.Quote(wtRoot),
+			shellescape.Quote(ws),
+			shellescape.Quote(branch),
+			shellescape.Quote(ws),
+			shellescape.Quote(wtPath),
+			shellescape.Quote(branch),
+			shellescape.Quote(ws),
+			shellescape.Quote(branch),
+			shellescape.Quote(wtPath),
+			launchBody,
+			fallbackBody,
+			launchBody,
+		)
 	} else if worktree != "" {
 		// Only the managed official launch can carry --worktree.
 		return nil, errTerminalWorktreeLauncher
@@ -718,6 +751,11 @@ func (s *Server) createTerminalLocked(input terminalRequest) (*terminalSession, 
 	}
 	if err == nil && ordinaryShell {
 		s.refreshShellLoginWatch()
+	}
+	if err == nil && input.Kind == "codex" && worktree != "" {
+		session.mu.Lock()
+		session.worktree = worktree
+		session.mu.Unlock()
 	}
 	if err == nil && conversation != nil {
 		session.mu.Lock()
@@ -962,7 +1000,7 @@ func terminalEnvironment(workspace, terminalID string) string {
 // Reconnecting a viewer never executes it again; exiting Claude leaves a shell.
 func terminalScript(workspace, kind, command, terminalID string) string {
 	prefix := terminalEnvironment(workspace, terminalID)
-	if kind != "claude" {
+	if kind != "claude" && kind != "codex" {
 		return prefix + "bash -l"
 	}
 	return prefix + "TERMINAL_COMMAND=" + shellescape.Quote(command) + " bash -lic " + shellescape.Quote("eval \"$TERMINAL_COMMAND\"; unset TERMINAL_COMMAND; exec bash -il")

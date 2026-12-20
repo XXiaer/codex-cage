@@ -227,7 +227,7 @@ function readDesktopQuality() {
 
 export function RemoteDisplay({visible, onBack, onReopen, id, tool, start, initialURL, controls, addressSlot}) {
   const desktop = tool === "desktop";
-  const name = desktop ? "Claude Desktop" : tool === "claude" ? "Claude.ai" : mobileText("远程浏览器");
+  const name = desktop ? "Codex Desktop" : tool === "claude" ? "Codex" : mobileText("远程浏览器");
   const [reading, setReading] = useState(false);
   const [desktopQuality, setDesktopQuality] = useState(readDesktopQuality);
   const desktopQualityRef = useRef(desktopQuality);
@@ -372,7 +372,7 @@ export function RemoteDisplay({visible, onBack, onReopen, id, tool, start, initi
   return <section className="remote-browser" aria-label={name}>
     {!desktop && addressSlot && frame && (showAddress
       ? createPortal(<AddressBar frame={frame} goToAddress={async url => {const opened = await controls.current.navigate(url); if (opened) { setFavorites(false); setHistoryOpen(false); } return opened;}} onNotice={setAddressNotice} />, addressSlot)
-      : hostname && hostname !== "claude.ai" && createPortal(<span className="remote-domain" title={hostname}><Globe2 size={14} />{hostname}</span>, addressSlot))}
+      : hostname && hostname !== "chatgpt.com" && createPortal(<span className="remote-domain" title={hostname}><Globe2 size={14} />{hostname}</span>, addressSlot))}
     {frame && state.homeNotice && <p className="remote-home-note" role="status">{state.homeNotice}</p>}
     {frame && showAddress && addressNotice && <p className="remote-note" role="alert">{addressNotice}</p>}
     <div ref={stage} className={frame && !overlayOpen ? "remote-stage interactive" : "remote-stage"} onPointerDown={down} onPointerMove={move} onPointerUp={up}
@@ -392,7 +392,7 @@ export function RemoteDisplay({visible, onBack, onReopen, id, tool, start, initi
                 else controls.current.refresh();
               }}>{state.reopen ? mobileText("重新打开") : mobileText("重新读取画面")}</button></> :
               <><LoaderCircle className="spin" aria-hidden="true" /><p>{state.waiting
-                ? desktop ? mobileText("正在启动远程 Claude Desktop…") : mobileText("正在启动远程浏览器…")
+                ? desktop ? mobileText("正在启动远程 Codex Desktop…") : mobileText("正在启动远程浏览器…")
                 : mobileText("正在读取远程画面…")}</p></>}
         </div>}
     </div>
@@ -469,6 +469,6 @@ export function RemoteDisplay({visible, onBack, onReopen, id, tool, start, initi
       <Tool label={mobileText("输入文字")} icon={Keyboard} disabled={!focus || state.busy || overlayOpen}
         onClick={() => flushSync(() => setKeyboard(focus))} />
     </nav>}
-    {desktop && frame?.login_supported === false && <p className="remote-home-note" role="status">{mobileText("需要登录时，请在电脑的 Cage 中完成 Claude Desktop 登录，手机会继续使用同一登录状态。")}</p>}
+    {desktop && frame?.login_supported === false && <p className="remote-home-note" role="status">{mobileText("需要登录时，请在电脑的 Cage 中完成 Codex Desktop 登录，手机会继续使用同一登录状态。")}</p>}
   </section>;
 }

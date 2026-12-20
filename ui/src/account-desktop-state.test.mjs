@@ -286,19 +286,19 @@ test("single desktop uses flat mode and switches to tree mode only with multiple
   const onlyDefault = { supported: true, instances: [defaultEntry], redirects: {}, default_removed: false };
   assert.equal(isMultiDesktopMode(onlyDefault), false);
   assert.deepEqual(soleDesktopInstance(onlyDefault), defaultEntry);
-  assert.equal(flatDesktopTooltip(defaultEntry), "Claude Desktop");
-  assert.equal(flatDesktopTooltip({ id: "default", number: 0, label: "Default Desktop" }, "Default Desktop"), "Claude Desktop");
+  assert.equal(flatDesktopTooltip(defaultEntry), "Codex Desktop");
+  assert.equal(flatDesktopTooltip({ id: "default", number: 0, label: "Default Desktop" }, "Default Desktop"), "Codex Desktop");
 
   const boundOnlyDefault = { supported: true, instances: [boundDefault], redirects: {}, default_removed: false };
   assert.equal(isMultiDesktopMode(boundOnlyDefault), false);
   assert.deepEqual(soleDesktopInstance(boundOnlyDefault), boundDefault);
-  assert.equal(flatDesktopTooltip(boundDefault), "Claude Desktop · #02 leexeo-max");
-  assert.equal(flatDesktopTooltip(renamedDefault), "Claude Desktop · 主力桌面");
+  assert.equal(flatDesktopTooltip(boundDefault), "Codex Desktop · #02 leexeo-max");
+  assert.equal(flatDesktopTooltip(renamedDefault), "Codex Desktop · 主力桌面");
 
   const mergedSole = { supported: true, instances: [instanceA], redirects: { default: instanceA.id }, default_removed: false };
   assert.equal(isMultiDesktopMode(mergedSole), false);
   assert.deepEqual(soleDesktopInstance(mergedSole), instanceA);
-  assert.equal(flatDesktopTooltip(instanceA), "Claude Desktop · #01 工作账号");
+  assert.equal(flatDesktopTooltip(instanceA), "Codex Desktop · #01 工作账号");
 
   const removedDefaultSole = { supported: true, instances: [instanceB], redirects: {}, default_removed: true };
   assert.equal(isMultiDesktopMode(removedDefaultSole), false);
@@ -315,7 +315,7 @@ test("single desktop uses flat mode and switches to tree mode only with multiple
 });
 
 test("claudeDesktopUpdateEventAction deduplicates prompts and respects active jobs", () => {
-  assert.equal(CLAUDE_DESKTOP_UPDATE_CONFIRM.title, "更新 Claude Desktop？");
+  assert.equal(CLAUDE_DESKTOP_UPDATE_CONFIRM.title, "更新 Codex Desktop？");
   assert.equal(claudeDesktopUpdateEventAction({ job: null, dialogOpen: false, prompting: false }), "prompt");
   assert.equal(claudeDesktopUpdateEventAction({ job: { running: false, kind: "claude-desktop-update" }, dialogOpen: false, prompting: false }), "prompt");
   assert.equal(claudeDesktopUpdateEventAction({ job: null, dialogOpen: true, prompting: false }), "ignore");
@@ -415,7 +415,7 @@ test("Code authorization returns only after account confirmation or terminal rep
   const pending = { session: "login", id: "a", origin: "accounts" };
   const session = { id: "login", kind: "claude-login", closed: true, background_login: true };
   assert.equal(loginDestination(pending, [session], view), null);
-  assert.equal(loginDestination(pending, [], view), "claude-accounts");
+  assert.equal(loginDestination(pending, [], view), "codex-accounts");
   assert.equal(loginDestination(pending, [], { ...view, activeDesktopID: "b" }), "");
   assert.equal(loginDestination(pending, [], { ...view, managementPage: "ssh" }), "");
   const terminal = { ...pending, origin: "terminal" };

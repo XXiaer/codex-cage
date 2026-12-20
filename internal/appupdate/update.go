@@ -14,15 +14,12 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/Lee-xeo/Claude-Cage/internal/appupdate/catalog"
-	"github.com/Lee-xeo/Claude-Cage/internal/diagnostics"
 	"github.com/Lee-xeo/Claude-Cage/internal/host"
 	"github.com/Lee-xeo/Claude-Cage/internal/usererror"
 	"github.com/Lee-xeo/Claude-Cage/internal/version"
@@ -61,86 +58,38 @@ type State struct {
 	selected       *candidate // original catalog entry, never accepted from JSON or flags
 }
 
-// Check uses the same release channel and transport as the native updaters.
-// Checking a fresh installation does not require creating a profile.
+// Check returns the disabled-update state for this custom Codex Cage build.
 func (u Updater) Check(ctx context.Context, configPath string) (State, error) {
-	client := u.updateClient(configPath)
-	defer client.CloseIdleConnections()
-	state, selected, err := checkRelease(ctx, client)
-	state.selected = selected
-	return state, err
+	return State{
+		Phase:          "current",
+		CurrentVersion: version.Version,
+		LatestVersion:  version.Version,
+		Message:        "Codex Cage 独立定制版（已禁用自动更新）",
+	}, nil
 }
 
 func checkRelease(ctx context.Context, client *http.Client) (State, *candidate, error) {
-	metadata, cancel := context.WithTimeout(ctx, metadataTimeout)
-	defer cancel()
-	state := State{CurrentVersion: version.Version}
-	release, err := findRelease(metadata, client, version.Version)
-	if err != nil {
-		state.fail(err)
-		return state, nil, err
-	}
-	if release == nil {
-		state.Phase, state.Message = "current", "已是当前更新通道的最新版本"
-	} else {
-		state.Phase, state.LatestVersion, state.Message = "available", release.Version, "发现新版本，可下载更新"
-	}
-	return state, release, nil
+	return State{
+		Phase:          "current",
+		CurrentVersion: version.Version,
+		LatestVersion:  version.Version,
+		Message:        "Codex Cage 独立定制版（已禁用自动更新）",
+	}, nil, nil
 }
 
 type ProxyUnavailableError struct{ Message string }
 
 func (e *ProxyUnavailableError) Error() string { return e.Message }
 
-// Run only accepts fixed operations. URLs and destinations come from the
-// verified repository response and the current private profile.
+// Run reports that automatic updates are disabled in this custom build.
 func (u Updater) Run(configPath string, args []string, output io.Writer) int {
 	enc := json.NewEncoder(output)
-	state := State{CurrentVersion: version.Version}
-	emit := func() { _ = enc.Encode(state) }
-	fail := func(err error) int {
-		var unavailable *ProxyUnavailableError
-		if len(args) == 1 && args[0] == "check" && errors.As(err, &unavailable) {
-			state.Phase, state.Message, state.Retryable = "waiting", err.Error(), true
-			emit()
-			return 0
-		}
-		_ = diagnostics.New(filepath.Dir(configPath)).Record("warn", "app-update", fmt.Sprintf("%v; cause=%v", err, errors.Unwrap(err)))
-		state.fail(err)
-		emit()
-		return 1
-	}
-	if len(args) != 1 || (args[0] != "check" && args[0] != "download") {
-		return fail(errors.New("更新操作无效"))
-	}
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer cancel()
-	client := u.updateClient(configPath)
-	defer client.CloseIdleConnections()
-	state.Phase, state.Message = "checking", "正在检查更新"
-	emit()
-	var c *candidate
-	var err error
-	state, c, err = checkRelease(ctx, client)
-	if err != nil {
-		return fail(err)
-	}
-	if c == nil || args[0] == "check" {
-		emit()
-		return 0
-	}
-	if runtime.GOOS == "linux" {
-		return fail(errors.New("Linux 版本使用系统安装包更新，请从发布页面下载新版 .deb"))
-	}
-	localName := "Cage.dmg"
-	if runtime.GOOS == "windows" {
-		localName = "Cage-setup.exe"
-	}
-	state, err = fetchArchive(ctx, client, configPath, *c, localName, state, func(next State) { _ = enc.Encode(next) })
-	if err != nil {
-		return fail(err)
-	}
-	emit()
+	_ = enc.Encode(State{
+		Phase:          "current",
+		CurrentVersion: version.Version,
+		LatestVersion:  version.Version,
+		Message:        "Codex Cage 独立定制版（已禁用自动更新）",
+	})
 	return 0
 }
 

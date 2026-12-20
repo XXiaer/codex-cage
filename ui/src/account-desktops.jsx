@@ -369,7 +369,7 @@ export function DesktopList({ model, disabled, selected, defaultRunning = false,
             }}
           >
             <Monitor size={17} />
-            <span className="instance-group-label">Claude Desktop</span>
+            <span className="instance-group-label">Codex Desktop</span>
             {isSolePending || isSoleRunning ? (
               <span className="account-desktop-status" aria-hidden="true">
                 {isSolePending ? "…" : "●"}
@@ -377,7 +377,7 @@ export function DesktopList({ model, disabled, selected, defaultRunning = false,
             ) : null}
           </button>
           {showStop && (
-            <div className="instance-actions" role="group" aria-label={tr("{0} 的操作", "Claude Desktop")}>
+            <div className="instance-actions" role="group" aria-label={tr("{0} 的操作", "Codex Desktop")}>
               <DesktopRowAction label={tr("关闭应用")} icon={Power} disabled={Boolean(pending) || disabled} onClick={stopSole} />
             </div>
           )}
@@ -391,7 +391,7 @@ export function DesktopList({ model, disabled, selected, defaultRunning = false,
   const headerSelected = selected && (!expanded || !anyChildActive);
   return (
     <div className="account-desktop-nav">
-      <InstanceGroupHeader icon={Monitor} label="Claude Desktop" expanded={expanded} active={headerSelected}
+      <InstanceGroupHeader icon={Monitor} label="Codex Desktop" expanded={expanded} active={headerSelected}
         onToggle={model.toggle} />
       {expanded && (
         <div className="account-desktop-list">
@@ -494,7 +494,7 @@ export function DesktopPane({
   heading,
   showHeader = true,
   toolbarCollapsible = false,
-  inputLabel = "Claude Desktop 输入",
+  inputLabel = "Codex Desktop 输入",
   closeLabel = "关闭实例",
   ready = true,
   visible,

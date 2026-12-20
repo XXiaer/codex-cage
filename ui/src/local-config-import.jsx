@@ -13,7 +13,7 @@ export function ProxyMigrationGuide({ onError }) {
     try { await native("appReference", {kind: "proxy-migration"}); }
     catch (err) { onError(err.message); }
   }
-  return <a href="https://github.com/Lee-xeo/Claude-Cage/blob/main/docs/guide/network.md#%E4%BB%8E%E6%9C%AC%E6%9C%BA%E4%BB%A3%E7%90%86%E8%BD%AF%E4%BB%B6%E5%AF%BC%E5%85%A5" onClick={openGuide} target="_blank" rel="noopener noreferrer">{tr("使用文档")}</a>;
+  return <a href="https://github.com/XXiaer/codex-cage/blob/main/docs/guide/network.md#%E4%BB%8E%E6%9C%AC%E6%9C%BA%E4%BB%A3%E7%90%86%E8%BD%AF%E4%BB%B6%E5%AF%BC%E5%85%A5" onClick={openGuide} target="_blank" rel="noopener noreferrer">{tr("使用文档")}</a>;
 }
 
 export function LocalConfigImport({ busy, onImport, initializing = false, hasNodes = false }) {

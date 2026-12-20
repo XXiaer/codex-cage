@@ -100,7 +100,7 @@ func (t *terminalSession) endedLocked() bool {
 // A managed Claude terminal may have returned to its shell after /exit.
 func (t *terminalSession) activityLocked() (ended, claudeRunning bool) {
 	ended = t.endedLocked()
-	return ended, !ended && t.kind == "claude" && !t.conversationEnded
+	return ended, !ended && (t.kind == "claude" || t.kind == "codex") && !t.conversationEnded
 }
 
 func (t *terminalSession) replaceable() bool {

@@ -61,6 +61,14 @@ test("publicOnly mode filters private addresses and omits search fallback when d
   assert.equal(looksLikeURLInput("localhost:3000", { publicOnly: false }), "http://localhost:3000/");
 });
 
+test("chatgpt.com suggestions keep unique ids and distinct display URLs", () => {
+  const items = buildAddressSuggestions({ query: "chatgpt" });
+  const chatgptSites = items.filter(item => item.kind === "site" && item.host === "chatgpt.com");
+  assert.equal(chatgptSites.length, 2);
+  assert.equal(new Set(items.map(item => item.id)).size, items.length);
+  assert.deepEqual(chatgptSites.map(item => item.displayURL).sort(), ["chatgpt.com", "chatgpt.com/codex"]);
+});
+
 test("completeDotCom appends .com for bare host labels only", () => {
   assert.equal(completeDotCom("youtube"), "https://www.youtube.com/");
   assert.equal(completeDotCom("Claude"), "https://www.claude.com/");

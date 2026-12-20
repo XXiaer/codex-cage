@@ -56,6 +56,19 @@ func TestWindowsInitialDataDirectoryAndApplicationBoundary(t *testing.T) {
 	if err := validateStorageTarget(profile, data, app, "windows"); err == nil {
 		t.Fatal("unmarked installation allowed data inside app")
 	}
+
+	// Codex Cage marker + executable support (both official and custom install IDs).
+	codexApp := filepath.Join(root, "CodexCage")
+	codexBackend := filepath.Join(codexApp, "resources", "cage.exe")
+	writeStorageFixture(t, codexBackend, []byte("backend"))
+	writeStorageFixture(t, filepath.Join(codexApp, "CodexCage.exe"), []byte("launcher"))
+	for _, installID := range []string{"io.github.xxiaer.codex-cage", "local.codex-cage.custom"} {
+		writeStorageFixture(t, filepath.Join(codexApp, "CodexCage.install-id"), []byte(installID+"\n"))
+		wantData := filepath.Join(codexApp, "CageData")
+		if got := initialStorageDirectory(codexBackend, "windows", excluded); got != wantData {
+			t.Fatalf("CodexCage (%s) default=%s want=%s", installID, got, wantData)
+		}
+	}
 }
 
 func TestWindowsInitialDataDirectorySkipsAppDataTempAndJunctions(t *testing.T) {

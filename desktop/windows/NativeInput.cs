@@ -83,6 +83,14 @@ internal sealed class NativeInput : TextBox
         return true;
     }
 
+    internal void Dismiss()
+    {
+        owner = "";
+        Cancel();
+        held.Clear();
+        Visible = false;
+    }
+
     private void Cancel()
     {
         if (composing) Emit("compositionend", "");

@@ -5,7 +5,7 @@ import { desktopTitle } from "./account-desktop-state.mjs";
 
 export function accountCaption(profile, hidden, tr) {
   const number = profile.number ? "#" + String(profile.number).padStart(2, "0") : "";
-  if (hidden) return number || tr("Claude 账号");
+  if (hidden) return number || tr("Codex 账号");
   return [number, profile.label || profile.email].filter(Boolean).join(" ");
 }
 
@@ -14,7 +14,7 @@ export function accountCaption(profile, hidden, tr) {
 export function anonymousDesktop(account, tr) {
   const original = originalDesktop(account);
   if (original.browser_profile && !original.account_id && !original.number && original.label === "浏览器") return original;
-  return { ...original, original, masked: true, browser_label: undefined, label: original.id === "default" ? tr("默认 Desktop") : tr("Claude 账号") };
+  return { ...original, original, masked: true, browser_label: undefined, label: original.id === "default" ? tr("默认 Desktop") : tr("Codex 账号") };
 }
 
 export const originalDesktop = (account) => account?.original || account;
@@ -59,7 +59,7 @@ export function accountRedactor({ accounts, detected, desktops, values } = {}, t
   const names = [...masks.keys()].sort((a, b) => b.length - a.length).map(name =>
     /^\w+$/.test(name) ? `\\b${name}\\b` : escape(name));
   const sensitive = new RegExp([EMAIL.source, ...names].join("|"), "gu");
-  const emailMask = tr("Claude 账号");
+  const emailMask = tr("Codex 账号");
   return (text) => {
     if (text === undefined || text === null || text === "") return text;
     return String(text).replace(sensitive, match => masks.get(match) ?? emailMask);

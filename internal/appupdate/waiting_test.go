@@ -2,10 +2,14 @@ package appupdate_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 
 	"github.com/Lee-xeo/Claude-Cage/internal/appupdate"
@@ -15,7 +19,14 @@ import (
 )
 
 func TestUpdateCheckWaitsForProxyButDownloadReportsFailure(t *testing.T) {
-	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
+	var proxyHits atomic.Int32
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		proxyHits.Add(1)
+		http.Error(w, "unexpected network request", http.StatusBadGateway)
+	}))
+	defer proxy.Close()
+	t.Setenv("HTTPS_PROXY", proxy.URL)
+	t.Setenv("HTTP_PROXY", proxy.URL)
 	t.Setenv("NO_PROXY", "")
 	t.Setenv("no_proxy", "")
 	for _, operation := range []string{"check", "download"} {
@@ -26,10 +37,15 @@ func TestUpdateCheckWaitsForProxyButDownloadReportsFailure(t *testing.T) {
 			if err := os.WriteFile(config, data, 0600); err != nil {
 				t.Fatal(err)
 			}
+			state, err := managed.Updater().Check(context.Background(), config)
+			if err != nil || state.Phase != "current" {
+				t.Fatalf("expected disabled Check: err=%v %+v", err, state)
+			}
 			var output bytes.Buffer
 			code := managed.Updater().Run(config, []string{operation}, &output)
-			var state appupdate.State
+			state = appupdate.State{}
 			decoder := json.NewDecoder(&output)
+			count := 0
 			for {
 				var next appupdate.State
 				err := decoder.Decode(&next)
@@ -40,17 +56,17 @@ func TestUpdateCheckWaitsForProxyButDownloadReportsFailure(t *testing.T) {
 					t.Fatal(err)
 				}
 				state = next
+				count++
 			}
-			if operation == "check" {
-				if code != 0 || state.Phase != "waiting" || !state.Retryable {
-					t.Fatalf("expected deferred check: code=%d %+v", code, state)
-				}
-				info, err := diagnostics.New(profile).Info()
-				if err != nil || info.Bytes != 0 {
-					t.Fatalf("ordinary wait logged as failure: %+v %v", info, err)
-				}
-			} else if code == 0 || state.Phase != "failed" {
-				t.Fatalf("requested download must report unavailable proxy: code=%d %+v", code, state)
+			if code != 0 || count != 1 || state.Phase != "current" {
+				t.Fatalf("expected disabled update %s: code=%d count=%d %+v", operation, code, count, state)
+			}
+			info, err := diagnostics.New(profile).Info()
+			if err != nil || info.Bytes != 0 {
+				t.Fatalf("disabled update logged diagnostics: %+v %v", info, err)
+			}
+			if hits := proxyHits.Load(); hits != 0 {
+				t.Fatalf("expected no network requests, got %d proxy hits", hits)
 			}
 		})
 	}

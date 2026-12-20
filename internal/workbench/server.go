@@ -68,6 +68,8 @@ type Server struct {
 	closing                 bool
 	shutdown                func()
 	claudeAccounts          claudeAccountManager
+	codexAccounts           codexAccountsState
+	codexSwitchMu           sync.Mutex
 	tokenUsage              tokenUsageService
 
 	favoriteStore                                    favoriteStore
@@ -318,6 +320,20 @@ func (s *Server) handler() http.Handler {
 	mux.HandleFunc("GET /api/diagnostics/export", s.diagnosticExport)
 	mux.HandleFunc("GET /api/claude-accounts", s.listClaudeAccounts)
 	mux.HandleFunc("POST /api/claude-accounts", s.mutateClaudeAccounts)
+	mux.HandleFunc("GET /api/codex-accounts", s.codexAccountsStatus)
+	mux.HandleFunc("POST /api/codex-accounts/refresh-quota", s.codexAccountsRefreshQuota)
+	mux.HandleFunc("POST /api/codex-accounts/create", s.codexAccountsCreate)
+	mux.HandleFunc("POST /api/codex-accounts/switch", s.codexAccountsSwitch)
+	mux.HandleFunc("POST /api/codex-accounts/switch-best", s.codexAccountsSwitchBest)
+	mux.HandleFunc("POST /api/codex-accounts/update", s.codexAccountsUpdate)
+	mux.HandleFunc("DELETE /api/codex-accounts/{id}", s.codexAccountsDelete)
+	mux.HandleFunc("POST /api/codex-accounts/settings", s.codexAccountsSettings)
+	mux.HandleFunc("POST /api/codex-accounts/merge-shared", s.codexAccountsMergeShared)
+	mux.HandleFunc("POST /api/codex-accounts/prune", s.codexAccountsPrune)
+	mux.HandleFunc("POST /api/codex-accounts/app-version", s.codexAccountsAppVersion)
+	mux.HandleFunc("POST /api/codex-accounts/app-update", s.codexAccountsAppUpdate)
+	mux.HandleFunc("POST /api/codex-accounts/stop-app", s.codexAccountsStopApp)
+	mux.HandleFunc("POST /api/codex-accounts/start-app", s.codexAccountsStartApp)
 	mux.HandleFunc("POST /api/claude-account-browsers", s.newAccountBrowser)
 	mux.HandleFunc("DELETE /api/claude-account-browsers/{id}", s.removeAccountBrowser)
 	mux.HandleFunc("GET /api/token-usage", s.usage().get)

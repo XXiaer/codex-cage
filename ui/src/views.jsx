@@ -745,7 +745,7 @@ function OpenedTerminalView({ session, visible, focused = true, onStatus, onCont
       <div className={`terminal-host ${preparing || !screenReady ? "terminal-preparing" : ""}`} ref={box} aria-hidden={preparing || !screenReady || undefined} />
       {preparing && (
         <div className="terminal-startup" role="status">
-          <span>{tr("正在准备 Claude 会话…")}</span>
+          <span>{tr("正在准备 Codex 会话…")}</span>
           <button onClick={() => revealStartup.current?.()}>{tr("显示启动过程")}</button>
         </div>
       )}

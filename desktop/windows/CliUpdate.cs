@@ -30,7 +30,7 @@ internal sealed record UpdateProcess(int Pid, long StartTicks)
         {
             // Keep the kernel handle, including its creation time, through handoff.
             var image = Backend.ProcessImage(process);
-            if (process.HasExited || !string.Equals(image, expectedPath, StringComparison.OrdinalIgnoreCase))
+            if (process.HasExited || !Backend.SameFile(image, expectedPath))
                 throw new IOException("更新请求进程身份不匹配");
             return process;
         }

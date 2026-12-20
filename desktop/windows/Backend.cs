@@ -204,17 +204,32 @@ internal static class Backend
     }
     public static async Task Report(string message)
     {
+        Process? process = null;
         try
         {
-            using var process = new Process { StartInfo = StartInfo(Executable, "diagnostic-event") };
-            process.StartInfo.RedirectStandardInput = true;
+            var start = StartInfo(Executable, "diagnostic-event");
+            start.RedirectStandardOutput = false;
+            start.RedirectStandardError = false;
+            start.StandardOutputEncoding = null;
+            start.StandardErrorEncoding = null;
+            start.RedirectStandardInput = true;
+            process = new Process { StartInfo = start };
             if (!process.Start()) return;
-            await process.StandardInput.WriteAsync(JsonSerializer.Serialize(new { source = "native", message = message[..Math.Min(message.Length, 4096)] }));
+            await process.StandardInput.WriteAsync(JsonSerializer.Serialize(new { source = "native", message = message[..Math.Min(message.Length, 4096)] })).ConfigureAwait(false);
             process.StandardInput.Close();
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            await process.WaitForExitAsync(timeout.Token);
+            await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
         }
         catch (Exception) { /* Logging failure must not recurse or replace the original error. */ }
+        finally
+        {
+            if (process != null)
+            {
+                try { if (!process.HasExited) process.Kill(); }
+                catch (Exception) { }
+                process.Dispose();
+            }
+        }
     }
     public static string Text(this JsonElement data, string name) =>
         data.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : "";

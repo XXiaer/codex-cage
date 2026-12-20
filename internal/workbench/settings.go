@@ -31,10 +31,11 @@ func locationOptions(p Preferences) exitpolicy.LookupOptions {
 const defaultBrowserHomeURL = "https://www.bing.com/"
 
 func claudeTerminalCommand(p Preferences) string {
-	if strings.TrimSpace(p.ClaudeTerminalCommand) == "" {
-		return "claude"
+	cmd := strings.TrimSpace(p.ClaudeTerminalCommand)
+	if cmd == "" || cmd == "claude" {
+		return "codex"
 	}
-	return strings.TrimSpace(p.ClaudeTerminalCommand)
+	return cmd
 }
 
 func browserHomeURL(p Preferences) string {
@@ -174,7 +175,7 @@ func proposedSettings(input Settings, old cage.Config, profile string) (cage.Con
 		return c, p, errors.New("中继地址须为 HTTPS 地址，只包含主机和可选端口")
 	}
 	if len(p.ClaudeTerminalCommand) > 4096 || strings.ContainsAny(p.ClaudeTerminalCommand, "\x00\r\n") {
-		return c, p, errors.New("Claude 终端命令必须为一行，且不超过 4096 字节")
+		return c, p, errors.New("Codex 终端命令必须为一行，且不超过 4096 字节")
 	}
 	p.ClaudeTerminalCommand = claudeTerminalCommand(p)
 	egress, egressErr := managedproxy.NormalizeEgressInterface(p.EgressInterface)

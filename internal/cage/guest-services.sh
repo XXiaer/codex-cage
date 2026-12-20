@@ -205,3 +205,10 @@ if [ "${WORKBENCH_TERMINAL:-}" = 1 ]; then
 fi
 PROMPT
 fi
+if [ -x /usr/lib/chatgpt/resources/codex ] && [ ! -e /usr/local/bin/codex ]; then
+  sudo tee /usr/local/bin/codex >/dev/null <<'CODEX_WRAP'
+#!/bin/sh
+exec /usr/lib/chatgpt/resources/codex "$@"
+CODEX_WRAP
+  sudo chmod 0755 /usr/local/bin/codex
+fi

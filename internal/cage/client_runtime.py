@@ -136,8 +136,8 @@ def record_login_open(config, connection, args):
     if len(args) != 1:
         return
     url = urlsplit(args[0])
-    hosts = ("claude.ai", "claude.com", "console.anthropic.com", "platform.claude.com", "platform.anthropic.com")
-    if url.scheme != "https" or url.netloc not in hosts or url.path.rstrip("/") not in ("/oauth/authorize", "/cai/oauth/authorize"):
+    hosts = ("chatgpt.com", "auth.openai.com", "openai.com", "platform.openai.com", "claude.ai", "claude.com", "console.anthropic.com", "platform.claude.com", "platform.anthropic.com")
+    if url.scheme != "https" or url.netloc not in hosts or url.path.rstrip("/") not in ("/oauth/authorize", "/api/oauth/authorize", "/authorize", "/cai/oauth/authorize"):
         return
     marker = login_marker(Path(config))
     subject = changed_login(Path(config), "").get("subject", "")

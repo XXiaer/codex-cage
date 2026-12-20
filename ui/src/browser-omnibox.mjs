@@ -2,10 +2,10 @@ const COMMON_SITES = [
   { host: "youtube.com", url: "https://www.youtube.com/", title: "YouTube" },
   { host: "github.com", url: "https://github.com/", title: "GitHub" },
   { host: "google.com", url: "https://www.google.com/", title: "Google" },
-  { host: "claude.ai", url: "https://claude.ai/", title: "Claude" },
-  { host: "anthropic.com", url: "https://www.anthropic.com/", title: "Anthropic" },
-  { host: "openai.com", url: "https://openai.com/", title: "OpenAI" },
+  { host: "chatgpt.com", url: "https://chatgpt.com/codex", title: "Codex" },
   { host: "chatgpt.com", url: "https://chatgpt.com/", title: "ChatGPT" },
+  { host: "openai.com", url: "https://openai.com/", title: "OpenAI" },
+  { host: "platform.openai.com", url: "https://platform.openai.com/", title: "OpenAI Platform" },
   { host: "deepseek.com", url: "https://www.deepseek.com/", title: "DeepSeek" },
   { host: "bilibili.com", url: "https://www.bilibili.com/", title: "Bilibili" },
   { host: "zhihu.com", url: "https://www.zhihu.com/", title: "Zhihu" },
@@ -259,11 +259,11 @@ export function buildAddressSuggestions({
     // Domain-prefix suggestions shine when typing prefixes like "you" -> "youtube.com".
     const prefixBoost = site.host.startsWith(needle) ? 55 : 0;
     consider({
-      id: `site:${site.host}`,
+      id: `site:${canonicalKey(site.url)}`,
       kind: "site",
       title: site.title,
       url: site.url,
-      displayURL: site.host,
+      displayURL: cleanDisplayURL(site.url),
       host: site.host,
       score: base + prefixBoost,
     });

@@ -86,7 +86,7 @@ var software = []string{"python", "node", "ruby", "rust", "golang", "docker", "f
 // week), Playwright MCP (a second browser-driving server, whose tools cost
 // context in every agent), and code-server with its extensions (an editor
 // most use on the host).
-var defaultSoftware = []string{"python", "node", "docker", "firefox", "gh", "claude", "opencode", "codex", "vibe"}
+var defaultSoftware = []string{"python", "node", "docker", "firefox", "gh", "opencode", "codex", "vibe"}
 
 // skipPrereqs is for tests, on hosts without KVM.
 var skipPrereqs = false

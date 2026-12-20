@@ -1,13 +1,14 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)][string]$InstallLocation,
-    [ValidateSet('Register', 'Unregister')][string]$Action = 'Register'
+    [ValidateSet('Register', 'Unregister')][string]$Action = 'Register',
+    [string]$RegistryKey = 'Software\ClaudeCage\TerminalCommand'
 )
 $ErrorActionPreference = 'Stop'
 $dir = [IO.Path]::GetFullPath((Join-Path $InstallLocation 'resources'))
 if ($dir.Contains(';')) { throw 'The installation path cannot be represented in PATH.' }
 $currentUser = [Microsoft.Win32.Registry]::CurrentUser
 $environment = $currentUser.CreateSubKey('Environment')
-$owner = $currentUser.CreateSubKey('Software\ClaudeCage\TerminalCommand')
+$owner = $currentUser.CreateSubKey($RegistryKey)
 try {
     $raw = [string]$environment.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
     $kind = if ($environment.GetValueNames() -contains 'Path') {

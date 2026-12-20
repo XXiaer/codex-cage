@@ -6,14 +6,14 @@ import { SessionRow, sortSessions } from "./session-row";
 
 export const workspaceTools = [
   {id:"browser", name:mobileText("浏览器"), icon:Globe2},
-  {id:"claude", name:"Claude.ai", icon:Sparkles},
-  {id:"desktop", name:"Claude Desktop", icon:Monitor},
+  {id:"claude", name:"Codex", icon:Sparkles},
+  {id:"desktop", name:"Codex Desktop", icon:Monitor},
 ];
 
 export function CodeNavigation({catalog, project, sessions, current, creating, onProject, onSession, onNew, onAction, formatTime}) {
   if (!catalog) return <p className="nav-note" role="status">{mobileText("正在读取项目…")}</p>;
   if (!project) return <p className="nav-note">{mobileText("请先在电脑 Cage 打开项目。")}</p>;
-  return <section className="code-navigation" aria-label={mobileText("Claude Code 项目和会话")}>
+  return <section className="code-navigation" aria-label={mobileText("Codex 项目和会话")}>
     <div className="project-field">
       <InlineSelect label={mobileText("选择项目")} icon={<FolderOpen size={16} />} value={project.path}
         disabled={creating} onChange={onProject} options={catalog.projects.map(p => ({
@@ -30,9 +30,9 @@ export function CodeNavigation({catalog, project, sessions, current, creating, o
 
 export function ProjectTree({catalog, projectPath, sessionID, expanded, toggle, creating, onNew, onSession, onAction, formatTime}) {
   const projects = catalog?.projects || [];
-  return <section className="project-tree" aria-label={mobileText("Claude Code 项目和会话")}>
-    <h2>Claude Code</h2>
-    {catalog?.shared_sessions === false && <p className="nav-note">{mobileText("当前启动配置使用独立移动会话。共享电脑终端需要使用 claude 启动命令。")}</p>}
+  return <section className="project-tree" aria-label={mobileText("Codex 项目和会话")}>
+    <h2>Codex</h2>
+    {catalog?.shared_sessions === false && <p className="nav-note">{mobileText("当前启动配置使用独立移动会话。共享电脑终端需要使用 codex 启动命令。")}</p>}
     {!catalog ? <p className="nav-note" role="status">{mobileText("正在读取项目…")}</p> :
       !projects.length ? <p className="nav-note">{mobileText("请在电脑 Cage 打开项目。")}</p> : projects.map((project, index) => {
         const path = project.path;

@@ -119,7 +119,8 @@ func (h *notificationHub) subscribe() (<-chan notificationEvent, func()) {
 }
 
 func (h *notificationHub) publish(ev notificationEvent) bool {
-	if ev.ID == "" || ev.Kind == "" || ev.TerminalID == "" {
+	isCodexNotice := ev.Kind == "codex_auto_switch" || ev.Kind == "codex_quota_alert" || ev.Kind == "codex_update_available"
+	if ev.ID == "" || ev.Kind == "" || (!isCodexNotice && ev.TerminalID == "") {
 		return false
 	}
 	h.mu.Lock()

@@ -24,7 +24,7 @@ var terminalWorktreeName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`
 
 var (
 	errTerminalWorktreeName     = errors.New("独立工作树名称只能包含字母、数字、- 和 _，以字母或数字开头，最多 64 个字符，且不能全为数字")
-	errTerminalWorktreeKind     = errors.New("只有新建的 Claude Code 终端可以使用独立工作树")
+	errTerminalWorktreeKind     = errors.New("只有新建的 Codex 或 Claude Code 终端可以使用独立工作树")
 	errTerminalWorktreeLauncher = errors.New("独立工作树需要使用官方 claude 启动命令")
 	errTerminalWorktreeGit      = errors.New("独立工作树需要在 Git 仓库根目录打开的项目中使用，当前项目不是 Git 仓库根目录")
 	errTerminalWorktreeLost     = errors.New("未记录这段会话的独立工作树位置，已停止打开以免在主工作区继续。请刷新会话列表后重试")
@@ -44,17 +44,17 @@ func normalizeTerminalWorktree(input *terminalRequest, launcher string) error {
 	if input.Worktree == nil {
 		return nil
 	}
-	if input.Kind != "claude" || input.sharedID != "" || input.BackgroundLogin {
+	if (input.Kind != "claude" && input.Kind != "codex") || input.sharedID != "" || input.BackgroundLogin {
 		return errTerminalWorktreeKind
-	}
-	if launcher != "claude" {
-		return errTerminalWorktreeLauncher
 	}
 	name := *input.Worktree
 	if name == "" {
 		name = generatedTerminalWorktree()
 	} else if !validTerminalWorktree(name) {
 		return errTerminalWorktreeName
+	}
+	if input.Kind == "claude" && launcher != "claude" {
+		return errTerminalWorktreeLauncher
 	}
 	input.Worktree = &name
 	return nil

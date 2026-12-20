@@ -1,10 +1,10 @@
 
-const official = new Set(["claude.ai", "claude.com", "console.anthropic.com", "platform.claude.com", "platform.anthropic.com"]);
+const official = new Set(["chatgpt.com", "auth.openai.com", "openai.com", "platform.openai.com", "claude.ai", "claude.com", "console.anthropic.com", "platform.claude.com", "platform.anthropic.com"]);
 export function isClaudeSignIn(address, explicitLogin = false) {
   let url;
   try { url = new URL(address); } catch { return false; }
   if (url.protocol !== "https:" || url.username || url.password || url.port) return false;
-  if (official.has(url.hostname)) return /^\/(?:cai\/)?(?:login|auth|oauth|sso|sso-callback|magic-link|desktop\/(?:authorize|callback)|api\/auth)(?:\/|$)/.test(url.pathname);
+  if (official.has(url.hostname)) return /^\/(?:cai\/)?(?:login|auth|oauth|authorize|sso|sso-callback|magic-link|desktop\/(?:authorize|callback)|api\/auth|codex\/device)(?:\/|$)/.test(url.pathname);
   const provider = (url.hostname === "api.workos.com" && url.pathname.startsWith("/sso/")) ||
     (url.hostname === "accounts.google.com" && /^\/o\/oauth2\//.test(url.pathname));
   if (!provider || explicitLogin) return provider;

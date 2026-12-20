@@ -213,8 +213,8 @@ internal static class UpdateInstaller
                 {
                     try
                     {
-                        var confirmation = JsonDocument.Parse(await File.ReadAllTextAsync(marker)).RootElement;
-                        ready = confirmation.Text("version") == plan.Version;
+                        using var confirmationDoc = JsonDocument.Parse(await File.ReadAllTextAsync(marker));
+                        ready = confirmationDoc.RootElement.Text("version") == plan.Version;
                     }
                     catch (IOException) { }
                     catch (JsonException) { }

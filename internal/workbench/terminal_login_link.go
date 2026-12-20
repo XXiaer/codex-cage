@@ -12,16 +12,22 @@ func claudeAuthorizationURL(raw string) bool {
 		return false
 	}
 	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || u.User != nil || u.RawQuery == "" {
+	if err != nil || u.Scheme != "https" || u.User != nil {
 		return false
 	}
+	host := strings.ToLower(u.Host)
 	path := strings.TrimSuffix(u.EscapedPath(), "/")
-	if path != "/oauth/authorize" && path != "/cai/oauth/authorize" {
+	if path == "/codex/device" && (host == "auth.openai.com" || host == "chatgpt.com") {
+		return true
+	}
+	if u.RawQuery == "" {
 		return false
 	}
-	switch strings.ToLower(u.Host) {
+	switch host {
 	case "claude.ai", "claude.com", "console.anthropic.com", "platform.claude.com", "platform.anthropic.com":
-		return true
+		return path == "/oauth/authorize" || path == "/cai/oauth/authorize"
+	case "chatgpt.com", "auth.openai.com", "openai.com", "platform.openai.com":
+		return path == "/oauth/authorize" || path == "/api/oauth/authorize" || path == "/authorize"
 	}
 	return false
 }
@@ -35,7 +41,7 @@ func (s *Server) terminalLoginLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !claudeAuthorizationURL(input.URL) {
-		http.Error(w, "请选择 Claude 官方授权链接", 400)
+		http.Error(w, "请选择 OpenAI / Codex 官方授权链接", 400)
 		return
 	}
 	terminal := s.terminals.get(r.PathValue("id"))

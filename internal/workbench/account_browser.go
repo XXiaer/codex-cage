@@ -12,7 +12,7 @@ import (
 const (
 	pendingBrowserLabel      = "待登录账号"
 	accountBrowserOpener     = "/usr/local/lib/desktop-auth-browser.py"
-	accountBrowserClaudePage = "https://claude.ai/"
+	accountBrowserClaudePage = "https://chatgpt.com/codex"
 )
 
 var errAccountBrowserIdentity = errors.New("登录身份与浏览器不匹配，请使用对应账号重新授权。")

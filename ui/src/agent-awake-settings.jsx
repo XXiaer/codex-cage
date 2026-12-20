@@ -73,7 +73,7 @@ export function AgentAwakeSettings() {
     <label className="settings-row settings-switch-row">
       <span className="settings-row-copy">
         <strong>{tr("Agent 工作时保持唤醒")}</strong>
-        <small>{tr("本地 Claude Code 或 Codex CLI 执行任务时，Mac 可以熄屏并继续运行。")}</small>
+        <small>{tr("本地 Codex CLI 执行任务时，Mac 可以熄屏并继续运行。")}</small>
       </span>
       <input type="checkbox" role="switch" aria-label={tr("Agent 工作时保持唤醒")}
         checked={state.enabled} aria-disabled={saving} onChange={e => save(e.target.checked, state.pairedMode)} />

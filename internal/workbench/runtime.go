@@ -476,6 +476,7 @@ func (s *Server) startEnvironmentDisk(syncTimezone, rebuild bool) error {
 	s.browserViews.reset()
 	s.link().session.close()
 	s.desktopStatus.invalidate()
+	s.codexAccounts.ResetSyncCache()
 	defer s.desktopStatus.invalidate()
 	if err := s.requireStorageReady(); err != nil {
 		return err
@@ -652,6 +653,7 @@ func (s *Server) startEnvironmentDisk(syncTimezone, rebuild bool) error {
 }
 func (s *Server) stopEnvironment() (returned error) {
 	s.desktopStatus.invalidate()
+	s.codexAccounts.ResetSyncCache()
 	defer s.desktopStatus.invalidate()
 	explicitStop := s.jobs.snapshot().Kind == "stop"
 	defer func() {

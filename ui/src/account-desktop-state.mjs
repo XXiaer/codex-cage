@@ -90,10 +90,10 @@ export function soleDesktopInstance(catalog) {
 }
 
 export function flatDesktopTooltip(instance, defaultLabel = "默认 Desktop") {
-  if (!instance) return "Claude Desktop";
+  if (!instance) return "Codex Desktop";
   const label = (instance.label || "").trim();
   const hasDetail = Boolean(instance.number > 0 || (label && label !== defaultLabel && label !== "默认 Desktop"));
-  return hasDetail ? `Claude Desktop · ${desktopTitle(instance)}` : "Claude Desktop";
+  return hasDetail ? `Codex Desktop · ${desktopTitle(instance)}` : "Codex Desktop";
 }
 
 export function mergedDefaultInstance(catalog) {
@@ -163,8 +163,8 @@ export function workbenchYieldsClipboard({ accountDesktopShown, managementPage, 
 }
 
 export const CLAUDE_DESKTOP_UPDATE_CONFIRM = {
-  title: "更新 Claude Desktop？",
-  body: "请先保存应用内的工作。更新会关闭 Claude Desktop，从官方软件源安装可用版本，再重新打开；登录资料继续保留。",
+  title: "更新 Codex Desktop？",
+  body: "请先保存应用内的工作。更新会关闭 Codex Desktop，从官方软件源安装可用版本，再重新打开；登录资料继续保留。",
   confirm: "更新应用",
 };
 
@@ -217,5 +217,5 @@ export function loginDestination(pending, sessions, view) {
   if (!view.desktopOpen || view.settingsOpen || view.managementPage ||
       view.activeDesktopID !== pending.id) return "";
   if (pending.origin === "terminal") return current ? "terminal:" + pending.session : "";
-  return "claude-accounts";
+  return "codex-accounts";
 }

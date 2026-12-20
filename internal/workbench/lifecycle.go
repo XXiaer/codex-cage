@@ -34,7 +34,7 @@ func (s *Server) startMonitors() {
 		return
 	}
 	ctx := s.lifetimeContextLocked()
-	s.monitors.Add(7)
+	s.monitors.Add(8)
 	s.mu.Unlock()
 	go func() {
 		defer s.monitors.Done()
@@ -81,6 +81,10 @@ func (s *Server) startMonitors() {
 	go func() {
 		defer s.monitors.Done()
 		s.monitorNetwork(ctx)
+	}()
+	go func() {
+		defer s.monitors.Done()
+		s.monitorCodexAutoSwitch(ctx)
 	}()
 }
 
