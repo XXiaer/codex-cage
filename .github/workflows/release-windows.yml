@@ -1,0 +1,176 @@
+name: Release Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Target GitHub Release tag
+        required: true
+        default: v0.2.7-codex.1
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore Git symbolic links
+        run: ./scripts/link-windows.ps1
+
+      - name: Install verified NSIS 3.13
+        run: |
+          $nsisRoot = Join-Path $env:RUNNER_TEMP 'nsis'
+          ./scripts/install-nsis.ps1 -Destination $nsisRoot
+          $nsisBin = Join-Path $nsisRoot 'nsis-3.13'
+          if (-not (Test-Path -LiteralPath (Join-Path $nsisBin 'makensis.exe') -PathType Leaf)) {
+            throw "makensis.exe not found at $nsisBin"
+          }
+          $env:PATH = "$nsisBin;$env:PATH"
+          "NSIS_BIN=$nsisBin" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Download and extract verified upstream v0.2.7 runtime
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $upstreamUrl = 'https://github.com/Lee-xeo/Claude-Cage/releases/download/v0.2.7/Cage-0.2.7-windows-amd64-setup.exe'
+          $expectedSha256 = 'b571ef0ab98e71118541d47c59c59d861292ab10b0a71bf539da335f0cde6bc1'
+          $installer = Join-Path $env:RUNNER_TEMP 'Cage-0.2.7-windows-amd64-setup.exe'
+          $extractDir = Join-Path $env:RUNNER_TEMP 'upstream-runtime'
+          if (Test-Path -LiteralPath $extractDir) { Remove-Item -LiteralPath $extractDir -Recurse -Force }
+          New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+
+          curl.exe -fL --retry 3 --retry-delay 3 -o $installer $upstreamUrl
+          if ($LASTEXITCODE -ne 0) { throw "Failed to download upstream v0.2.7 setup (exit $LASTEXITCODE)" }
+          $actualSha256 = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSha256 -ne $expectedSha256) {
+            throw "Upstream setup SHA-256 mismatch. Expected $expectedSha256, got $actualSha256."
+          }
+
+          $sevenZip = (Get-Command 7z.exe, 7z -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+          if (-not $sevenZip -and (Test-Path 'C:\Program Files\7-Zip\7z.exe')) {
+            $sevenZip = 'C:\Program Files\7-Zip\7z.exe'
+          }
+          if (-not $sevenZip) { throw '7z.exe not found on runner.' }
+
+          & $sevenZip x -y "-o$extractDir" $installer | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "7z extraction failed with exit code $LASTEXITCODE" }
+
+          $mihomoFile = Get-ChildItem -LiteralPath $extractDir -Filter 'mihomo.exe' -Recurse -File | Select-Object -First 1
+          if (-not $mihomoFile) { throw "Could not locate mihomo.exe inside extracted upstream archive ($extractDir)." }
+          $runtimeDir = $mihomoFile.DirectoryName
+          foreach ($rel in @(
+            'dependencies.json',
+            'cloud-linux-amd64.tar',
+            'cloud-linux-amd64.tar.sha256',
+            'runtime\conpty\conpty.dll',
+            'runtime\conpty\OpenConsole.exe',
+            'runtime\qemu\qemu-system-x86_64.exe',
+            'runtime\MicrosoftEdgeWebView2RuntimeInstallerX64.exe'
+          )) {
+            $full = Join-Path $runtimeDir $rel
+            if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+              throw "Missing required extracted runtime file: $full"
+            }
+          }
+          Write-Host "Located upstream runtime resources: $runtimeDir"
+          "RUNTIME_DIR=$runtimeDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build and package Windows release assets
+        run: |
+          $env:PATH = "$env:NSIS_BIN;$env:PATH"
+          $version = (Get-Content -LiteralPath 'VERSION' -Raw -Encoding UTF8).Trim()
+          $releaseDir = Join-Path $env:RUNNER_TEMP "codex-cage-release-$version"
+          ./scripts/package-codex-cage-windows.ps1 -RuntimeSourceDir $env:RUNTIME_DIR -ReleaseDirectory $releaseDir
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "RELEASE_DIR=$releaseDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Verify packaged artifacts and checksums
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $v = $env:APP_VERSION
+          $dir = $env:RELEASE_DIR
+          $setup = Join-Path $dir "CodexCage-$v-windows-amd64-setup.exe"
+          $zip = Join-Path $dir "CodexCage-$v-windows-amd64-portable.zip"
+          $sums = Join-Path $dir 'SHA256SUMS'
+          foreach ($req in @($setup, $zip, $sums)) {
+            if (-not (Test-Path -LiteralPath $req -PathType Leaf)) { throw "Missing release artifact: $req" }
+          }
+          $setupSize = (Get-Item -LiteralPath $setup).Length
+          if ($setupSize -gt 512MB) { throw "Setup installer exceeds 512 MiB limit: $setupSize" }
+          $vi = [Diagnostics.FileVersionInfo]::GetVersionInfo($setup)
+          if ($vi.ProductName -ne 'Codex Cage') { throw "Unexpected ProductName: $($vi.ProductName)" }
+          if ($vi.ProductVersion -ne $v) { throw "Unexpected ProductVersion: $($vi.ProductVersion)" }
+
+          $za = [IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            $entries = @($za.Entries | ForEach-Object { $_.FullName.Replace('\', '/') })
+            $tops = @($entries | ForEach-Object { ($_ -split '/')[0] } | Select-Object -Unique)
+            if ($tops.Count -ne 1 -or $tops[0] -ne 'CodexCage') { throw "Unexpected ZIP top-level dirs: $($tops -join ', ')" }
+            if ($entries -notcontains 'CodexCage/CodexCage.exe') { throw 'Portable ZIP missing CodexCage/CodexCage.exe' }
+            if ($entries -notcontains 'CodexCage/resources/cage.exe') { throw 'Portable ZIP missing CodexCage/resources/cage.exe' }
+            if ($entries -notcontains 'CodexCage/LICENSE.txt') { throw 'Portable ZIP missing CodexCage/LICENSE.txt' }
+            if ($entries | Where-Object { $_ -match 'MicrosoftEdgeWebView2RuntimeInstallerX64\.exe$' }) {
+              throw 'Portable ZIP must not bundle offline WebView2 installer'
+            }
+            if ($entries | Where-Object { $_ -match 'CodexCage\.install-files\.json$' }) {
+              throw 'Portable ZIP must not bundle CodexCage.install-files.json'
+            }
+          } finally {
+            $za.Dispose()
+          }
+
+          $lines = @(Get-Content -LiteralPath $sums -Encoding UTF8 | Where-Object { $_.Trim().Length -gt 0 })
+          if ($lines.Count -ne 3) { throw "Expected 3 entries in SHA256SUMS, got $($lines.Count)" }
+          foreach ($line in $lines) {
+            if ($line -notmatch '^([0-9a-f]{64})  (.+)$') { throw "Invalid SHA256SUMS line: $line" }
+            $expected = $Matches[1]
+            $file = Join-Path $dir $Matches[2]
+            $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $expected) { throw "Checksum mismatch for $($Matches[2]): expected $expected, got $actual" }
+          }
+          Get-ChildItem -LiteralPath $dir -File | Select-Object Name, Length | Format-Table -AutoSize
+          Get-Content -LiteralPath $sums -Raw
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = $env:RELEASE_DIR
+          # Ensure release exists; ignore if already created.
+          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:TAG --repo $env:GITHUB_REPOSITORY --title "Codex Cage $env:TAG" --generate-notes
+            if ($LASTEXITCODE -ne 0) { throw "Failed to create release $env:TAG" }
+          }
+          # Remove superseded mihomo-v1.19.33 source archive if present.
+          gh release delete-asset $env:TAG 'mihomo-v1.19.33-source.tar.gz' --repo $env:GITHUB_REPOSITORY --yes *> $null
+          $assets = @(Get-ChildItem -LiteralPath $dir -File | ForEach-Object { $_.FullName })
+          gh release upload $env:TAG @assets --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Failed to upload release assets (exit $LASTEXITCODE)" }
+          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY --json assets --jq '.assets[] | "\(.name)\t\(.size)"'
