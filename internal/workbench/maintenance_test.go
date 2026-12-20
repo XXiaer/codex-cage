@@ -306,7 +306,7 @@ ls -1 "$dir" | sort | tr '\n' ','
 	if err != nil {
 		t.Fatalf("codex maintenance failed: %v\n%s", err, out)
 	}
-	want := "claude-desktop.list,debian.sources,desktop-app-" + codexID + ".list,openai-vendor.list,"
+	want := "debian.sources,desktop-app-" + codexID + ".list,openai-vendor.list,"
 	if got := strings.TrimSpace(string(out)); got != want {
 		t.Fatalf("codex filtered sources = %q, want %q", got, want)
 	}

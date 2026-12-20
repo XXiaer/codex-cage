@@ -266,6 +266,14 @@ cage_refresh_apt_sources() {
     fi
     exclude="$exclude$base"$'\n'
   done
+  for entry in "$src_dir"/claude-desktop.list "$src_dir"/claude-desktop.sources; do
+    [ -e "$entry" ] || [ -L "$entry" ] || continue
+    base=$(basename "$entry")
+    if [ "$base" = "${1:-}" ]; then
+      continue
+    fi
+    exclude="$exclude$base"$'\n'
+  done
   if ! "$base_only" && [ -d "$apps_dir" ] && command -v python3 >/dev/null 2>&1; then
     vendor_excluded=$(python3 -I - "$apps_dir" "$src_dir" "$allowed" <<'CAGE_APT_FILTER' 2>/dev/null || :
 import json, sys
