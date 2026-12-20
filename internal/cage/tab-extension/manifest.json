@@ -1,0 +1,8 @@
+{
+  "manifest_version": 2,
+  "name": "Tab Controls",
+  "version": "1.2",
+  "browser_specific_settings": { "gecko": { "id": "tabs@desktop.local" } },
+  "permissions": ["tabs", "webNavigation", "nativeMessaging", "history"],
+  "background": { "scripts": ["background.js"] }
+}

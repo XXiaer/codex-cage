@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.leexeo.cage.mobile" android:versionCode="1" android:versionName="development">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <application android:label="Cage" android:icon="@drawable/cage_icon" android:allowBackup="false"
+        android:networkSecurityConfig="@xml/network_security_config" android:localeConfig="@xml/locales_config"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:extractNativeLibs="true">
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="io.github.leexeo.cage.mobile.updates"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths"/>
+        </provider>
+        <activity android:name=".ScanActivity" android:exported="false" />
+        <activity android:name=".MainActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

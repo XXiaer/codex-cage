@@ -1,0 +1,47 @@
+.environment-device-reset { border-top: 1px solid var(--border); padding-top: 18px; margin-top: 18px; }
+.environment-device-reset .cache-item { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
+.device-reset-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+.device-reset-mode { display: flex; flex-direction: column; gap: 6px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); cursor: pointer; text-align: left; transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out); }
+.device-reset-mode:hover:not(.selected) { background: var(--hover); border-color: color-mix(in srgb, var(--ink) 16%, var(--border)); }
+.device-reset-mode.selected { border-color: var(--accent, currentColor); background: color-mix(in srgb, var(--accent) 5%, var(--paper)); box-shadow: inset 0 0 0 1px var(--accent, currentColor); }
+.device-reset-mode-head { display: flex; align-items: center; gap: 8px; }
+.device-reset-mode-head input { flex: 0 0 auto; width: auto; margin: 0; }
+.device-reset-mode small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.device-reset-current { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--chrome); margin: 12px 0; font-size: 13px; }
+.device-reset-current div { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+.device-reset-current span { color: var(--muted); white-space: nowrap; }
+.device-reset-current strong { overflow-wrap: anywhere; text-align: right; color: var(--strong); }
+.environment-device-reset label.device-reset-irreversible { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 10px; margin: 12px 0; }
+.environment-device-reset label.device-reset-irreversible > input { flex: 0 0 auto; width: auto; margin-top: 3px; }
+.environment-device-reset label.device-reset-irreversible small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; font-weight: 400; }
+.device-reset-warning { font-size: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; margin: 8px 0; }
+.device-reset-diff { display: grid; gap: 6px; margin: 8px 0; font-size: 13px; }
+.device-reset-diff-row { display: flex; justify-content: space-between; gap: 10px; }
+.device-reset-proxy-tip { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.device-reset-archive-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .device-reset-modes, .device-reset-current { grid-template-columns: 1fr; }
+}
+
+.device-reset-hostname-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.device-reset-hostname {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-block: 12px;
+}
+
+.device-reset-hostname label {
+  display: grid;
+  gap: 6px;
+}
+
+.device-reset-hostname p {
+  margin: 0;
+}

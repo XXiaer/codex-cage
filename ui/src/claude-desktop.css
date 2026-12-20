@@ -1,0 +1,169 @@
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.management-content:has(> .plugin-desktop-app) {
+  padding: 0;
+  overflow: hidden;
+}
+.claude-desktop-view {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.desktop-empty-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.desktop-version {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--chrome);
+  border: 1px solid var(--line-subtle);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.desktop-sidebar-reveal {
+  display: inline-flex;
+  flex: none;
+}
+.desktop-note {
+  color: var(--muted);
+  font-size: 12px;
+}
+.desktop-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.desktop-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 64px 28px;
+  gap: 14px;
+}
+.desktop-empty h2,
+.desktop-empty p {
+  margin: 0;
+}
+.desktop-empty p {
+  line-height: 1.7;
+}
+.desktop-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 0;
+}
+.desktop-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  background: var(--selected);
+}
+.claude-shortcuts {
+  padding: 2px 0 6px;
+}
+.terminal-choice-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+.terminal-choice-buttons button {
+  justify-content: flex-start;
+  padding: 14px;
+}
+@media (max-height: 650px) {
+  .desktop-empty {
+    padding-top: 24px;
+    gap: 10px;
+  }
+  .desktop-screen {
+    overflow: auto;
+  }
+}
+
+.account-desktop-nav {min-width:0;}
+.account-desktop-list {padding-inline-start:14px;}
+.account-desktop-row,.account-desktop-panes,.account-desktop-pane > header {display:flex;}
+.account-desktop-row {position:relative;align-items:center;border-radius:8px;margin-bottom:2px;min-height:38px;transition:background-color var(--duration-fast) var(--ease-out);}
+.account-desktop-nav > .account-desktop-row {margin-bottom:0;min-height:36px;}
+.account-desktop-row:hover {background:var(--hover);}
+.account-desktop-row.active {background:var(--selected, var(--hover));color:var(--strong);font-weight:550;}
+.account-desktop-row.active:hover {background:var(--selected, var(--hover));}
+.account-desktop-row.active > .sidebar-link > svg {color:var(--strong);}
+.account-desktop-row.active::before {content:"";position:absolute;inset-inline-start:2px;top:8px;bottom:8px;width:3px;border-radius:999px;background:var(--accent);}
+.account-desktop-row > .sidebar-link {flex:1;min-width:0;min-height:38px;background:transparent;}
+.account-desktop-nav > .account-desktop-row > .sidebar-link {min-height:36px;}
+.account-desktop-row > .sidebar-link:hover {background:transparent;}
+.account-desktop-row.active .terminal-row-actions {background:linear-gradient(90deg, transparent, var(--selected, var(--hover)) 16px);}
+:dir(rtl) .account-desktop-row.active .terminal-row-actions {background:linear-gradient(270deg, transparent, var(--selected, var(--hover)) 16px);}
+.account-desktop-row:is(:hover, :focus-within, :has([aria-expanded="true"])) .terminal-row-actions {visibility:visible;pointer-events:auto;opacity:1;transform:translateY(-50%);}
+.account-desktop-row:is(:hover, :focus-within, :has([aria-expanded="true"])) .account-desktop-status {opacity:0;pointer-events:none;}
+.account-desktop-status {margin-inline-start:auto;flex:none;color:var(--muted);font-size:.7rem;}
+.account-desktop-nav .sidebar-link > svg,.account-desktop-title > svg,.account-desktop-pane > header > button {flex:none;}
+.instance-group-label,.account-desktop-label {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.account-desktop-shell {display:flex;flex-direction:column;width:100%;height:100%;min-width:0;min-height:0;}
+.account-desktop-panes {position:relative;flex:1;min-height:0;min-width:0;}
+/* #1484: .desktop-screen is a block box, so flex:1 has no effect and the running plugin pane collapsed to 0 height. */
+.desktop-screen > .account-desktop-panes {position:absolute;inset:0;}
+.account-desktop-pane {display:flex;flex:1;flex-direction:column;min-width:0;position:relative;}
+.account-desktop-shell[hidden],.account-desktop-pane[hidden] {display:none;}
+.account-desktop-pane + .account-desktop-pane {border-inline-start:1px solid var(--line);}
+.account-desktop-pane > header {align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;border-bottom:1px solid var(--line);}
+.split-default-pane > .claude-desktop-view {flex:1;min-height:0;height:auto;}
+.account-desktop-title {display:flex;align-items:center;gap:10px;min-width:0;}
+.account-desktop-pane > .browser-headers {position:relative;}
+.account-browser-failure {
+  position:absolute;
+  inset-block-start:calc(100% + 12px);
+  inset-inline:8px;
+  margin-inline:auto;
+  width:fit-content;
+  max-width:calc(100% - 16px);
+  z-index:2;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:6px 8px 6px 14px;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:10px;
+  box-shadow:0 3px 12px #0002;
+}
+.account-desktop-screen {min-height:0;flex:1;overflow:hidden;}
+.account-desktop-screen > div {overflow:hidden !important;}
+.account-desktop-message {position:absolute;inset:auto 8px 8px;background:var(--paper);padding:6px;}
+/* #1529: a numbered Desktop's account toolbar collapses into a narrow rail at
+   the pane's inline end. The rail sits beside the display, never over it, so
+   the remote app's menus stay clear while the display gets the full height. */
+.account-desktop-pane header.desktop-toolbar-collapsible {justify-content:flex-start;}
+.desktop-toolbar-collapsible > .account-desktop-title {margin-inline-end:auto;}
+.account-desktop-pane header > .desktop-toolbar-toggle {width:28px;height:28px;min-height:28px;margin-inline-start:-4px;color:var(--muted);}
+.account-desktop-pane.desktop-toolbar-collapsed {flex-direction:row;}
+.desktop-toolbar-collapsed > .account-desktop-screen {min-width:0;}
+.split-default-pane.desktop-toolbar-collapsed > .claude-desktop-view {min-width:0;width:auto;height:100%;}
+.desktop-toolbar-rail {flex:none;display:flex;flex-direction:column;align-items:center;padding:4px 2px;border-inline-start:1px solid var(--line);background:var(--paper);}
+.desktop-toolbar-rail > .desktop-toolbar-toggle {width:24px;height:28px;min-height:28px;color:var(--muted);}
+.desktop-toolbar-toggle:focus-visible {color:var(--strong);}

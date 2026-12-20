@@ -1,0 +1,1150 @@
+/*
+ * Settings page design system.
+ *
+ * One type scale and spacing rhythm for every settings section. Sizes are in
+ * rem so the appearance "界面字号" preference keeps scaling the whole page.
+ * Rules are scoped to .settings-page so they win over the older shared rules
+ * in style.css and the per-component stylesheets without !important.
+ *
+ * Scale at the default 14px UI size:
+ *   xs 13px  help, footnotes, metadata
+ *   sm 14px  field labels, buttons, table cells
+ *   md 15px  body, inputs, row titles, navigation
+ *   lg 17px  group headings inside a section
+ *   xl 26px  section title
+ */
+.settings-page {
+  --s-xs: 0.9286rem;
+  --s-sm: 1rem;
+  --s-md: 1.0714rem;
+  --s-lg: 1.2143rem;
+  --s-xl: 1.8571rem;
+  --s-radius: 10px;
+  --s-control: 40px;
+  --s-content: 760px;
+  --s-gutter: max(48px, calc((100% - var(--s-content)) / 2));
+  line-height: 1.6;
+}
+
+/* ── Sidebar ─────────────────────────────────────────────── */
+.settings-page .settings-sidebar {
+  width: max(var(--sidebar-width), 248px);
+  padding: 20px 14px;
+}
+.settings-page .back-to-workspace {
+  align-self: flex-start;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: var(--s-sm);
+  color: var(--muted);
+}
+.settings-page .back-to-workspace:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--strong);
+}
+.settings-page .settings-sidebar h2 {
+  margin: 22px 12px 14px;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--strong);
+}
+.settings-page .settings-sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-page .settings-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-page .settings-nav-divider {
+  height: 1px;
+  margin: 7px 10px;
+  background: var(--line-subtle);
+}
+.settings-page .settings-sidebar nav button {
+  position: relative;
+  min-height: 36px;
+  padding: 7px 12px;
+  gap: 10px;
+  border-radius: 8px;
+  font-size: var(--s-sm);
+  color: var(--ink);
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.settings-page .settings-sidebar nav button svg {
+  color: var(--muted);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+.settings-page .settings-sidebar nav button:hover:not(:disabled):not(.selected) {
+  background: var(--hover);
+  color: var(--strong);
+}
+.settings-page .settings-sidebar nav button:hover:not(:disabled):not(.selected) svg {
+  color: var(--strong);
+}
+.settings-page .settings-sidebar nav button.selected {
+  font-weight: 600;
+  color: var(--strong);
+}
+.settings-page .settings-sidebar nav button.selected::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 2px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+.settings-page .settings-sidebar nav button.selected svg {
+  color: var(--strong);
+}
+
+/* ── Content column ──────────────────────────────────────── */
+/* Every section shares this one column. A section with its own width or
+   padding makes the text jump sideways when switching sections. */
+.settings-page .settings-content {
+  padding: 48px var(--s-gutter) 72px;
+  font-size: var(--s-md);
+}
+
+/* Section title: the one large heading on each page. */
+.settings-page .settings-content .section-title {
+  margin: 0 0 32px;
+}
+.settings-page .settings-content .section-title h3 {
+  margin: 0 0 8px;
+  font-size: var(--s-xl);
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--strong);
+}
+.settings-page .settings-content .section-title p {
+  margin: 0;
+  font-size: var(--s-md);
+  line-height: 1.65;
+  color: var(--muted);
+}
+/* A second section title further down a page (e.g. IP 变化规则) reads as a
+   major group, so it gets a separator instead of competing with the page title. */
+.settings-page .settings-content .network-exit-policy .section-title {
+  margin-bottom: 24px;
+}
+.settings-page .settings-content .network-exit-policy {
+  margin-top: 48px;
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
+}
+.settings-page .settings-content .network-exit-policy .section-title h3 {
+  font-size: var(--s-lg);
+  font-weight: 600;
+}
+.settings-page .settings-content .network-exit-policy .section-title p {
+  font-size: var(--s-sm);
+}
+
+/* Group headings inside a section. Only headings that open a group of
+   settings; headings inside cards, dialogs and lists keep their own layout. */
+.settings-page .settings-fields > h4,
+.settings-page .settings-fields > section > h4,
+.settings-page .environment-versions > h4,
+.settings-page .appearance-fields > h4,
+.settings-page .settings-group > h3 {
+  margin: 28px 0 12px;
+  font-size: var(--s-md);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--strong);
+}
+.settings-page .settings-content h4 {
+  color: var(--strong);
+}
+.settings-page .settings-content h5 {
+  font-size: var(--s-md);
+  font-weight: 600;
+  color: var(--strong);
+}
+
+/* ── Form fields ─────────────────────────────────────────── */
+:where(.settings-page .settings-content label:not(.check-line):not(.choice):not(.toggle-row):not(.settings-switch-row):not(.appearance-switch):not(.theme-swatch-chip):not(.proxy-hop-label)) {
+  gap: 8px;
+  margin-bottom: 20px;
+  font-size: var(--s-sm);
+  font-weight: 560;
+  color: var(--strong);
+}
+
+/* ── Grouped inset cards & horizontal rows ───────────────── */
+.settings-page .settings-card {
+  margin-bottom: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+.settings-page .settings-card--nested {
+  margin: 16px 0 0;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--chrome) 45%, var(--paper));
+}
+.settings-page .settings-content .settings-row,
+.settings-page .settings-content label.settings-switch-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 0;
+  padding: 14px 18px;
+  min-height: 54px;
+  font-size: var(--s-sm);
+  font-weight: 400;
+  color: var(--ink);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.settings-page .settings-content .settings-row + .settings-row,
+.settings-page .settings-content .settings-row + label.settings-switch-row,
+.settings-page .settings-content label.settings-switch-row + .settings-row,
+.settings-page .settings-content label.settings-switch-row + label.settings-switch-row {
+  border-top: 1px solid var(--line-subtle);
+}
+.settings-page .settings-content label.settings-switch-row {
+  cursor: var(--control-cursor, default);
+}
+.settings-page .settings-content label.settings-switch-row:hover {
+  background: color-mix(in srgb, var(--hover) 65%, transparent);
+}
+.settings-page .settings-row-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.settings-page .settings-row-copy > strong {
+  font-size: var(--s-sm);
+  font-weight: 560;
+  color: var(--strong);
+  line-height: 1.4;
+}
+.settings-page .settings-row-copy > small {
+  font-size: var(--s-xs);
+  color: var(--muted);
+  line-height: 1.5;
+}
+.settings-page .settings-row-control {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 240px;
+}
+.settings-page .settings-row-control .inline-select {
+  min-width: 152px;
+}
+.settings-page .settings-row-control--wide {
+  width: 240px;
+  max-width: 52%;
+}
+.settings-page .settings-row-control--wide > * {
+  width: 100%;
+}
+.settings-page .settings-row-control > button {
+  width: auto;
+  display: inline-flex;
+}
+.settings-page .settings-card .settings-row input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.settings-page .settings-card .settings-row .inline-select-trigger {
+  height: 34px;
+  font-size: var(--s-sm);
+}
+.settings-page .settings-row-inline {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.settings-page .settings-content .settings-row-inline .quiet-button {
+  min-height: 28px;
+  padding: 3px 10px;
+  font-size: var(--s-xs);
+  border-radius: 7px;
+  color: var(--muted);
+}
+.settings-page .settings-content .settings-row-inline .quiet-button:hover:not(:disabled) {
+  color: var(--strong);
+}
+.settings-page .settings-row-icon {
+  flex: none;
+  color: var(--muted);
+}
+.settings-page .settings-mono-input {
+  font-family: var(--code-font-family);
+}
+.settings-page .settings-mono-path {
+  font-family: var(--code-font-family);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Switch inside settings-switch-row (supports both role="switch" and checkbox inputs) */
+.settings-page .settings-switch-row input[type="checkbox"] {
+  appearance: none;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 32%, var(--line));
+  position: relative;
+  flex: none;
+  cursor: var(--control-cursor, default);
+  transition: background-color 160ms var(--ease-out);
+}
+.settings-page .settings-switch-row input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  top: 3px;
+  left: 3px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.22);
+  transition: transform 160ms var(--ease-out);
+}
+.settings-page .settings-switch-row input[type="checkbox"]:checked {
+  background: var(--accent);
+}
+.settings-page .settings-switch-row input[type="checkbox"]:checked::after {
+  background: var(--accent-ink, var(--paper));
+  transform: translateX(16px);
+}
+/* Segmented control (e.g. 24h / 12h clock) */
+.settings-page .settings-segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--chrome);
+  border: 1px solid var(--line-subtle);
+  flex: none;
+}
+.settings-page .settings-content .settings-segmented button {
+  min-height: 28px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--s-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.settings-page .settings-content .settings-segmented button:hover:not(:disabled):not([aria-pressed="true"]) {
+  color: var(--strong);
+}
+.settings-page .settings-content .settings-segmented button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--strong);
+  font-weight: 560;
+  box-shadow: var(--shadow-xs);
+}
+/* Network exit verification card */
+.settings-page .settings-exit-card {
+  margin-top: 20px;
+}
+.settings-page .settings-exit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.settings-page .settings-exit-meta:first-of-type {
+  min-height: 1.5rem;
+}
+.settings-page .settings-exit-meta code {
+  font-family: var(--code-font-family);
+  font-size: 0.8571rem;
+  color: var(--strong);
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--chrome);
+}
+.settings-page .settings-ok-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.7857rem;
+  font-weight: 560;
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+}
+.settings-page .settings-content .settings-exit-probe {
+  display: inline-grid;
+  place-items: center;
+  min-width: 96px;
+  min-height: 32px;
+  padding: 4px 10px;
+  gap: 6px;
+}
+.settings-page .settings-content .settings-exit-probe.has-result {
+  border-color: transparent;
+  background: transparent;
+}
+.settings-page .settings-content .settings-exit-probe.has-result:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--line);
+  background: var(--hover);
+  color: var(--strong);
+}
+.settings-page .settings-content .settings-exit-probe-idle,
+.settings-page .settings-content .settings-exit-probe-hover {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.settings-page .settings-content .settings-exit-probe-hover {
+  opacity: 0;
+  visibility: hidden;
+}
+.settings-page .settings-content .settings-exit-probe.has-result:is(:hover, :focus-visible):not(:disabled) .settings-exit-probe-idle {
+  opacity: 0;
+  visibility: hidden;
+}
+.settings-page .settings-content .settings-exit-probe.has-result:is(:hover, :focus-visible):not(:disabled) .settings-exit-probe-hover {
+  opacity: 1;
+  visibility: visible;
+}
+.settings-page .settings-content .settings-exit-probe-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.settings-page .settings-inline-value {
+  font-family: var(--code-font-family);
+  color: var(--muted);
+}
+/* Collapsible advanced disclosure card */
+.settings-page .settings-disclosure-card {
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.settings-page .settings-disclosure-card > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  font-size: var(--s-sm);
+  font-weight: 560;
+  color: var(--strong);
+  cursor: var(--control-cursor, default);
+  list-style: none;
+  user-select: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.settings-page .settings-disclosure-card > summary::-webkit-details-marker {
+  display: none;
+}
+.settings-page .settings-disclosure-card > summary:hover {
+  background: var(--hover);
+}
+.settings-page .settings-disclosure-card > summary > svg:first-child {
+  color: var(--muted);
+}
+.settings-page .settings-disclosure-card > summary > small {
+  margin-left: auto;
+  font-size: var(--s-xs);
+  font-weight: 400;
+  font-family: var(--code-font-family);
+  color: var(--muted);
+}
+.settings-page .settings-disclosure-chevron {
+  color: var(--muted);
+  transition: transform 160ms var(--ease-out);
+}
+.settings-page .settings-disclosure-card[open] > summary {
+  border-bottom: 1px solid var(--line-subtle);
+}
+.settings-page .settings-disclosure-card[open] .settings-disclosure-chevron {
+  transform: rotate(180deg);
+}
+.settings-page .settings-disclosure-body {
+  padding: 18px;
+}
+.settings-page .settings-disclosure-body textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--input);
+  color: var(--strong);
+  font-family: var(--code-font-family);
+  font-size: var(--s-sm);
+  line-height: 1.5;
+  resize: vertical;
+}
+.settings-page .settings-disclosure-body textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+:where(.settings-page .settings-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.theme-swatch-hex):not(.archive-search-input):not(.proxy-search-input)),
+:where(.settings-page .settings-content .inline-select-trigger) {
+  height: var(--s-control);
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: var(--s-md);
+  font-weight: 400;
+  color: var(--strong);
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+:where(.settings-page .settings-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.archive-search-input):not(.proxy-search-input)):focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.settings-page .settings-content input::placeholder {
+  color: color-mix(in srgb, var(--muted) 75%, transparent);
+}
+
+/* Help text: muted, one step smaller, tucked under the field it explains. */
+.settings-page .settings-content .field-help,
+.settings-page .settings-content .footnote {
+  margin: 12px 0 24px;
+  font-size: var(--s-xs);
+  line-height: 1.7;
+  color: var(--muted);
+}
+.settings-page .settings-content label + .field-help {
+  margin-top: -14px;
+}
+.settings-page .settings-content .footnote + .field-help {
+  margin-top: -16px;
+}
+.settings-page .settings-content .footnote {
+  margin-top: 16px;
+}
+.settings-page .settings-content .check-line {
+  font-size: var(--s-sm);
+}
+
+/* ── Buttons ─────────────────────────────────────────────── */
+:where(.settings-page .settings-content button:not(.text-button):not(.icon-button)) {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: var(--s-sm);
+}
+.settings-page .settings-content .text-button {
+  font-size: var(--s-sm);
+}
+
+/* ── Toggle rows ─────────────────────────────────────────── */
+.settings-page .settings-content .toggle-row {
+  gap: 24px;
+  margin: 0 0 24px;
+  padding: 4px 0 24px;
+}
+.settings-page .settings-content .toggle-row strong {
+  font-size: var(--s-md);
+  font-weight: 550;
+  color: var(--strong);
+}
+.settings-page .settings-content .toggle-row small {
+  margin-top: 4px;
+  font-size: var(--s-xs);
+  line-height: 1.65;
+  color: var(--muted);
+}
+.settings-page .toggle-row input,
+.settings-page .appearance-row input[role="switch"] {
+  width: 40px;
+  height: 24px;
+}
+.settings-page .toggle-row input:after,
+.settings-page .appearance-row input[role="switch"]:after {
+  width: 18px;
+  height: 18px;
+}
+.settings-page .toggle-row input:checked:after,
+.settings-page .appearance-row input[role="switch"]:checked:after {
+  transform: translateX(16px);
+}
+
+/* Inline notes under an automatic setting. */
+.settings-page .settings-content .inline-info {
+  align-items: center;
+  gap: 10px;
+  margin: -8px 0 24px;
+  padding: 12px 14px;
+  border-radius: var(--s-radius);
+  font-size: var(--s-xs);
+  line-height: 1.6;
+}
+.settings-page .settings-content .inline-info button {
+  font-size: var(--s-xs);
+  min-height: 24px;
+}
+
+/* ── Choice cards (keyboard habit) ───────────────────────── */
+.settings-page .settings-content .choice-list {
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.settings-page .settings-content .choice-list--grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.settings-page .settings-content .choice {
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--paper);
+  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+}
+.settings-page .settings-content .choice:hover:not(.checked) {
+  background: var(--hover);
+  border-color: color-mix(in srgb, var(--ink) 16%, var(--line));
+}
+.settings-page .settings-content .choice.checked {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--paper));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.settings-page .settings-content .choice input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.settings-page .settings-content .choice strong {
+  margin-bottom: 3px;
+  font-size: var(--s-sm);
+  font-weight: 600;
+  color: var(--strong);
+}
+.settings-page .settings-content .choice small {
+  font-size: var(--s-xs);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* ── Shortcut list ───────────────────────────────────────── */
+.settings-page .settings-content .shortcut-list {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: var(--shadow-xs);
+}
+.settings-page .settings-content .shortcut-list--grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.settings-page .settings-content .shortcut-list--grid > div {
+  border-bottom: 1px solid var(--line-subtle);
+}
+.settings-page .settings-content .shortcut-list--grid > div:nth-child(odd) {
+  border-right: 1px solid var(--line-subtle);
+}
+.settings-page .settings-content .shortcut-list--grid > div:nth-last-child(-n+2) {
+  border-bottom: 0;
+}
+.settings-page .settings-content .shortcut-list > div {
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: var(--s-sm);
+  color: var(--ink);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.settings-page .settings-content .shortcut-list > div:hover {
+  background: color-mix(in srgb, var(--chrome) 70%, transparent);
+}
+.settings-page .settings-content .shortcut-list:not(.shortcut-list--grid) > div:last-child {
+  border-bottom: 0;
+}
+.settings-page .settings-content .shortcut-list kbd {
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--chrome);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  font-size: 0.7857rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--strong);
+  white-space: nowrap;
+}
+
+/* ── Summary rows, explanations, results ─────────────────── */
+.settings-page .setting-summary-row {
+  gap: 8px;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  font-size: var(--s-sm);
+  font-weight: 600;
+  color: var(--strong);
+}
+.settings-page .setting-summary-row strong {
+  font-size: var(--s-md);
+}
+.settings-page .settings-content .project-explanation {
+  gap: 16px;
+  margin: 8px 0 0;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--s-radius);
+  background: var(--chrome);
+}
+.settings-page .settings-content .project-explanation strong {
+  font-size: var(--s-md);
+  font-weight: 600;
+  color: var(--strong);
+}
+.settings-page .settings-content .project-explanation p {
+  margin-top: 6px;
+  font-size: var(--s-xs);
+  line-height: 1.7;
+  color: var(--muted);
+}
+.settings-page .settings-content .probe-line {
+  gap: 14px;
+  margin: 4px 0 16px;
+}
+.settings-page .settings-content .probe-line span {
+  font-size: var(--s-xs);
+}
+.settings-page .settings-content .location-result {
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: var(--s-radius);
+}
+.settings-page .settings-content .location-result strong {
+  font-size: var(--s-md);
+}
+.settings-page .settings-content .location-result code {
+  font-size: var(--s-sm);
+}
+.settings-page .settings-content .location-result small {
+  font-size: var(--s-xs);
+  color: var(--muted);
+}
+.settings-page .settings-content .error-message {
+  padding: 12px 16px;
+  border-radius: var(--s-radius);
+  font-size: var(--s-sm);
+}
+
+/* ── Environment: versions table, resources, diagnostics ─── */
+.settings-page .environment-versions {
+  margin-top: 8px;
+}
+.settings-page .environment-tool-table {
+  margin: 8px 0 16px;
+  font-size: var(--s-sm);
+}
+.settings-page .environment-tool-table th {
+  font-size: var(--s-xs);
+  font-weight: 500;
+  color: var(--muted);
+}
+.settings-page .environment-tool-table th,
+.settings-page .environment-tool-table td {
+  padding: 12px 8px 12px 0;
+  border-bottom-color: var(--line);
+  vertical-align: top;
+}
+.settings-page .environment-tool-table td:first-child {
+  color: var(--strong);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.settings-page .environment-version-actions {
+  gap: 10px;
+  margin: 16px 0 8px;
+}
+.settings-page .resource-fields {
+  gap: 24px;
+}
+.settings-page .settings-content .resource-input input {
+  height: 46px;
+  font-size: var(--s-lg);
+}
+.settings-page .resource-input > span,
+.settings-page .resource-fields small,
+.settings-page .resource-mode,
+.settings-page .resource-observation-note {
+  font-size: var(--s-xs);
+}
+.settings-page .resource-actions {
+  margin-top: 24px;
+}
+.settings-page .resource-runtime {
+  margin-top: 32px;
+  padding-top: 20px;
+}
+.settings-page .resource-runtime-heading h5 {
+  font-size: var(--s-md);
+}
+.settings-page .resource-runtime .setting-summary-row {
+  padding: 12px 0;
+  font-size: var(--s-md);
+  font-weight: 400;
+  color: var(--ink);
+}
+.settings-page .resource-runtime .setting-summary-row strong {
+  font-weight: 500;
+  color: var(--strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Account ─────────────────────────────────────────────── */
+.settings-page .account-settings {
+  max-width: none;
+}
+.settings-page .account-settings h4 {
+  margin: 0 0 12px;
+  font-size: var(--s-md);
+  font-weight: 600;
+}
+.settings-page .account-inline-form {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: none;
+  margin: 0;
+}
+.settings-page .settings-content .account-inline-form input[type="password"] {
+  width: 190px;
+  height: 34px;
+  padding: 0 10px;
+  font-size: var(--s-sm);
+}
+.settings-page .account-inline-error {
+  color: var(--danger);
+}
+/* Account forms space their children with flex gap, so field margins reset. */
+.settings-page .settings-content .account-field > label:not(.check-line):not(.choice):not(.toggle-row) {
+  margin: 0;
+}
+.settings-page .settings-content .account-settings fieldset > .field-help {
+  margin: -8px 0 4px;
+}
+.settings-page .account-saved,
+.settings-page .account-device-option strong {
+  font-size: var(--s-md);
+}
+.settings-page .account-settings-note,
+.settings-page .account-device-option small {
+  font-size: var(--s-xs);
+}
+
+.account-profile { margin-bottom: 20px; }
+.account-profile fieldset { align-items: center; gap: 10px; }
+.account-page-title {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.settings-page .settings-content .account-profile button.account-avatar-edit {
+  position: relative;
+  display: inline-flex;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  min-height: 0;
+  background: transparent;
+  line-height: 0;
+}
+.account-avatar-edit .account-avatar.large { width: 88px; height: 88px; font-size: 34px; box-shadow: var(--shadow-sm); }
+.account-avatar-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  background: #0008;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.account-avatar-edit:hover .account-avatar-overlay,
+.account-avatar-edit:focus-visible .account-avatar-overlay { opacity: 1; }
+.account-avatar-edit:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.settings-page .settings-content input.account-profile-name:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
+  width: min(100%, 420px);
+  height: auto;
+  padding: 2px 10px;
+  border-color: transparent;
+  border-radius: 8px;
+  background: transparent;
+  text-align: center;
+  font-size: 1.643rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.account-profile-name:not([readonly]):hover { border-color: var(--line); }
+.account-profile .field-help { max-width: 440px; text-align: center; }
+.account-profile-actions, .account-password-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.account-password-actions { justify-content: flex-end; margin-top: 8px; }
+.account-password-dialog { padding: 24px; overflow: auto; }
+.account-settings .account-profile > fieldset > .account-profile-actions button { align-self: center; }
+.settings-page .account-settings > .token-usage {
+  max-width: none;
+  container-type: inline-size;
+  padding: 0;
+  margin-bottom: 40px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.settings-page .settings-content .token-usage button.token-cell { min-height: 0; padding: 0; border-radius: 4px; }
+.settings-page .token-page-heading h2 { font-size: var(--s-lg); }
+.settings-page .settings-content .token-usage label:not(.check-line):not(.choice):not(.toggle-row) { margin-bottom: 0; font-weight: 400; color: var(--muted); }
+@container (max-width: 600px) {
+  .settings-page .account-settings .token-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 8px; }
+  .settings-page .account-settings .token-totals > div:nth-child(odd)::before { display: none; }
+  .settings-page .account-settings .token-page-heading,
+  .settings-page .account-settings .token-section-heading { flex-wrap: wrap; }
+  .settings-page .account-settings .token-controls-bar { flex-direction: column; align-items: stretch; }
+  .settings-page .account-settings .token-refresh { align-self: flex-start; }
+  .settings-page .account-settings .token-filters { flex-basis: auto; }
+  .settings-page .account-settings .token-filters label { flex: 1 1 118px; min-width: 0; }
+  .settings-page .account-settings .token-filters .inline-select-trigger { min-width: 0; width: 100%; max-width: none; }
+  .settings-page .account-settings .token-breakdown th:first-child { width: auto; padding-right: 8px; }
+}
+@media (hover: none) {
+  .account-avatar-overlay { inset: auto 0 0 auto; width: 30px; height: 30px; background: var(--strong); opacity: 1; }
+  .account-avatar-overlay svg { width: 16px; height: 16px; }
+}
+@media (max-width: 720px) {
+  .settings-page .account-settings > .token-usage { padding: 16px; }
+}
+@media (max-width: 520px) {
+  .settings-page .account-settings > .token-usage { padding: 12px; }
+  .account-avatar-edit .account-avatar.large { width: 80px; height: 80px; font-size: 32px; }
+  .settings-page .settings-content input.account-profile-name:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) { font-size: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-avatar-overlay { transition: none; }
+}
+
+/* ── Password vault ──────────────────────────────────────── */
+.settings-page .vault-note {
+  font-size: var(--s-xs);
+}
+.settings-page .vault-entry strong {
+  font-size: var(--s-md);
+}
+.settings-page .settings-content .vault-actions button {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: var(--s-xs);
+}
+
+/* ── Appearance ──────────────────────────────────────────── */
+.settings-page .appearance-row > div:first-child > span {
+  font-size: var(--s-md);
+  font-weight: 550;
+  color: var(--strong);
+}
+.settings-page .appearance-row p,
+.settings-page .appearance-import p,
+.settings-page .theme-options-hint,
+.settings-page .theme-preset-summary p,
+.settings-page .appearance-save-state {
+  font-size: var(--s-xs);
+  color: var(--muted);
+}
+.settings-page .appearance-mode button,
+.settings-page .appearance-import button,
+.settings-page .theme-library button,
+.settings-page .theme-color-group summary {
+  font-size: var(--s-sm);
+}
+.settings-page .theme-card-heading strong,
+.settings-page .appearance-import strong,
+.settings-page .settings-content .theme-library-heading h4 {
+  font-size: var(--s-md);
+  font-weight: 600;
+  color: var(--strong);
+}
+.settings-page .theme-card-heading small,
+.settings-page .theme-customize,
+.settings-page .theme-color-field > span,
+.settings-page .theme-library-manage span,
+.settings-page .theme-status-preview span,
+.settings-page .theme-reset-colors {
+  font-size: var(--s-xs);
+}
+/* Hex and number fields are sized for their content; keep them compact. */
+.settings-page .settings-content .theme-color-field input:not([type="color"]),
+.settings-page .settings-content .font-size-control input {
+  height: 36px;
+  padding: 0 8px;
+  font-size: var(--s-sm);
+}
+.settings-page .theme-card-heading .inline-select,
+.settings-page .appearance-control .inline-select,
+.settings-page .font-size-control {
+  font-size: var(--s-md);
+}
+
+/* ── Proxy (px-based component, lifted to the same scale) ── */
+.settings-page .proxy-node small,
+.settings-page .proxy-source small,
+.settings-page .proxy-connection small,
+.settings-page .proxy-summary > div > span,
+.settings-page .proxy-route-heading p,
+.settings-page .proxy-hop-control small,
+.settings-page .proxy-route-actions > span,
+.settings-page .proxy-toolbar > span,
+.settings-page .proxy-yaml-help,
+.settings-page .proxy-yaml-status,
+.settings-page .proxy-yaml-error,
+.settings-page .proxy-notice,
+.settings-page .proxy-diagnostics,
+.settings-page .proxy-source-error,
+.settings-page .proxy-source-skipped,
+.settings-page .proxy-empty p,
+.settings-page .proxy-delay,
+.settings-page .proxy-node-role {
+  font-size: var(--s-xs);
+}
+.settings-page .proxy-node-choice strong,
+.settings-page .proxy-source strong,
+.settings-page .proxy-yaml-file strong {
+  font-size: var(--s-md);
+}
+
+/* ── About ───────────────────────────────────────────────── */
+.settings-page .about-build > div {
+  padding: 14px 0;
+  font-size: var(--s-md);
+}
+.settings-page .about-result h4 {
+  margin: 0 0 8px;
+  font-size: var(--s-md);
+}
+.settings-page .about-result-detail {
+  font-size: var(--s-xs);
+}
+
+/* ── Remote connection ───────────────────────────────────── */
+.settings-page .settings-content .remote-link-settings .section-title h3 {
+  font-size: var(--s-xl);
+}
+.settings-page .settings-content .remote-relay-settings h4 {
+  margin-top: 0;
+}
+.settings-page .remote-pair-privacy {
+  font-size: var(--s-xs);
+}
+
+/* ── Footer ──────────────────────────────────────────────── */
+.settings-page .settings-footer {
+  padding: 14px var(--s-gutter);
+  gap: 12px;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
+.settings-page .settings-footer .save-note {
+  margin-right: auto;
+  font-size: var(--s-sm);
+}
+.settings-page .settings-footer button {
+  min-height: 38px;
+  padding: 6px 18px;
+  border-radius: 8px;
+  font-size: var(--s-sm);
+}
+.settings-page .settings-footer button.primary {
+  font-weight: 550;
+}
+
+/* ── Narrow windows ──────────────────────────────────────── */
+@media (max-width: 1050px) {
+  .settings-page {
+    --s-gutter: 40px;
+  }
+  .settings-page .settings-sidebar {
+    width: 224px;
+  }
+}
+@media (max-width: 720px) {
+  .settings-page {
+    --s-gutter: 24px;
+    --s-xl: 1.5714rem;
+  }
+  .settings-page .settings-sidebar {
+    width: 192px;
+  }
+  .settings-page .settings-content {
+    padding-top: 32px;
+  }
+  .settings-page .settings-content .choice-list--grid,
+  .settings-page .settings-content .shortcut-list--grid {
+    grid-template-columns: 1fr;
+  }
+  .settings-page .settings-content .shortcut-list--grid > div:nth-child(odd) {
+    border-right: 0;
+  }
+  .settings-page .settings-content .shortcut-list--grid > div:nth-last-child(2) {
+    border-bottom: 1px solid var(--line-subtle);
+  }
+  .settings-page .settings-content .settings-row:not(.settings-switch-row) {
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+  .settings-page .settings-row-control,
+  .settings-page .settings-row-control--wide {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+}
+@media (max-width: 520px) {
+  .settings-page {
+    --s-gutter: 16px;
+  }
+  .settings-page .settings-sidebar {
+    width: 148px;
+    padding: 14px 8px;
+  }
+  .settings-page .settings-sidebar nav button {
+    min-height: 36px;
+    padding: 6px 8px;
+    gap: 8px;
+    font-size: var(--s-sm);
+  }
+  .settings-page .settings-content {
+    padding-top: 28px;
+  }
+  .settings-page .settings-footer button {
+    padding: 6px 10px;
+  }
+}

@@ -1,0 +1,42 @@
+.startup-language {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-size: .875rem;
+}
+.startup-language-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: 100%;
+}
+.startup-language-icon {
+  flex: none;
+  color: var(--muted);
+}
+.startup-language .inline-select {
+  flex: 0 1 9.5rem;
+  inline-size: 9.5rem;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+.startup-language .inline-select-trigger {
+  justify-content: space-between;
+  min-height: 32px;
+  padding: 5px 10px;
+  gap: 8px;
+}
+.startup-language .inline-select-trigger > span {
+  white-space: nowrap;
+}
+.startup-language .error-message {
+  margin: 0;
+  font-size: .8rem;
+  text-align: end;
+}
+.startup-language-slot {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  margin-inline-start: auto;
+}

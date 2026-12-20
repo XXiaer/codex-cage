@@ -1,0 +1,194 @@
+name: Three-platform checks and test packages
+on:
+  # The website and user guides have their own workflow (www.yml) and are in
+  # no package, so changes limited to them skip the three-platform builds.
+  # Branches are checked once, through their pull request (pr-checks.yml calls
+  # this workflow). A branch without a pull request can be run by hand.
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README*.md'
+      - 'www/**'
+      - 'docs/guide/**'
+      - 'docs/releases/**'
+      - 'assets/claude-cage-character.png'
+      - 'assets/community-browser-check-cropped.png'
+      - 'assets/community-browser-check.png'
+      - 'assets/community-qq.png'
+      - 'assets/community-wechat.png'
+      - 'assets/network-checks.png'
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cage-ci-${{ github.event_name }}-${{ github.ref }}
+  # A newer pull request or manual run replaces the older one. On main every
+  # merge already passed its pull request checks, so a running push check is
+  # allowed to finish (its packages may feed platform-preview.yml); GitHub
+  # still replaces a queued, not yet started main run with the newest push.
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+jobs:
+  workflow-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Version consistency and release safety tests
+        run: |
+          node scripts/check-repository-files.mjs
+          node scripts/check-script-syntax.mjs
+          node scripts/check-version.mjs
+          node scripts/check-native-actions.mjs
+          node --test scripts/check-script-syntax.test.mjs scripts/release-version.test.mjs scripts/release-control.test.mjs scripts/prepare-release-assets.test.mjs scripts/esigner.test.mjs scripts/contribution-invite.test.mjs scripts/issue-system-labels.test.mjs scripts/fetch-build-artifact.test.mjs scripts/is-main-module.test.mjs scripts/bundle-qemu-sources.test.mjs scripts/bundle-cloud-kit.test.mjs scripts/agent-bootstrap.test.mjs scripts/npm-launcher.test.mjs scripts/macos-build-env.test.mjs scripts/ui-install.test.mjs scripts/proxy-core.test.mjs scripts/test-proxy-core.test.mjs scripts/package-size-report.test.mjs scripts/mobile-build.test.mjs mobile/android/request-codes.test.mjs deploy/cloud/identity-cleanup.test.mjs
+          pwsh -NoProfile -File scripts/test-windows-signing.ps1
+      - name: Validate workflow syntax
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 -color
+      - name: Guest creation preference contracts
+        run: |
+          node internal/cage/device-observation.test.mjs
+          node internal/cage/browser-audit.test.mjs
+          node --test internal/cage/browser-cookies.test.mjs ui/scripts/cursor-fallback.test.mjs
+  browser-popups:
+    needs: workflow-checks
+    # The Debian guest controller is Linux-only; hosts never run it directly.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test Firefox ESR popups and phone sessions in an isolated Debian guest
+        run: |
+          docker build -t browser-fixture - <<'DOCKERFILE'
+          FROM node:24-trixie-slim
+          RUN apt-get update && apt-get install -y --no-install-recommends firefox-esr xvfb xauth openbox x11-utils xdotool xsettingsd fonts-liberation \
+            && install -d -o node -g node /home/cage-browser /etc/workbench
+          ENV HOME=/home/cage-browser CAGE_POPUP_FIXTURE=1 CAGE_TEST_FIREFOX=/usr/bin/firefox-esr
+          USER node
+          DOCKERFILE
+          # xvfb-run must not be PID 1 or it waits indefinitely for Xvfb readiness.
+          docker run --rm --init --network none --shm-size=512m -v "$PWD/internal/cage:/project:ro" browser-fixture \
+            xvfb-run -a node --test --test-concurrency=1 /project/browser-popup.integration.mjs /project/browser-phone.test.mjs
+  linux-integration:
+    needs: workflow-checks
+    # A hosted VM, not a container: the proxy lifecycle binds a physical
+    # network interface and the VM boot needs /dev/kvm.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Start, route through and stop the bundled proxy core
+        run: |
+          bash scripts/fetch-linux-proxy-core.sh
+          node scripts/test-proxy-core.mjs _output/linux-deps/mihomo --lifecycle
+      - name: Install QEMU and open KVM to this user
+        run: |
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::ForceIPv4 "true";\n' | sudo tee /etc/apt/apt.conf.d/80-ci-retries >/dev/null
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            existing=$(cat /etc/apt/apt-mirrors.txt)
+            {
+              printf '%s\n' \
+                http://mirrors.edge.kernel.org/ubuntu/ \
+                http://mirrors.mit.edu/ubuntu/ \
+                http://mirror.math.princeton.edu/pub/ubuntu/
+              printf '%s\n' "$existing"
+            } | awk 'NF && !seen[$0]++' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
+          sudo udevadm control --reload-rules
+          # Wait for the rule to be applied before checking it.
+          sudo udevadm trigger --name-match=kvm --settle
+          ls -l /dev/kvm
+          test -w /dev/kvm
+      - name: Boot a Debian VM and check its shares and network policy
+        # First run on a hosted runner: reported, not yet required. Remove
+        # continue-on-error once it has passed on main.
+        continue-on-error: true
+        run: make test-vm
+  macos:
+    needs: workflow-checks
+    uses: ./.github/workflows/macos-build.yml
+    with:
+      ref: ${{ github.sha }}
+      release: false
+      artifact_name: cage-macos-arm64-test
+  macos-intel:
+    needs: workflow-checks
+    uses: ./.github/workflows/macos-intel-build.yml
+    with:
+      ref: ${{ github.sha }}
+      artifact_name: cage-macos-amd64-test
+  windows-updates:
+    needs: workflow-checks
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON((github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group') && '["windows-2025", "windows-2022"]' || '["windows-2025"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      # Same checksum-pinned ZIP cache as the windows-toolchain action, so this
+      # job does not depend on a fresh SourceForge download each run.
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/nsis-*.zip
+          key: windows-nsis-${{ hashFiles('scripts/install-nsis.ps1') }}
+      - name: Install the verified NSIS compiler
+        run: ./scripts/install-nsis.ps1
+      - name: Install the verified WebView2 prerequisite
+        run: ./scripts/install-webview2.ps1
+      - name: Verify signed update, rejection and rollback transactions
+        run: ./scripts/test-windows-update-flow.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: updater-${{ matrix.os }}-reports
+          path: ${{ runner.temp }}/cage-smoke-update-*.json
+          if-no-files-found: ignore
+  windows:
+    needs: workflow-checks
+    uses: ./.github/workflows/windows-build.yml
+    with:
+      ref: ${{ github.sha }}
+      release: false
+      artifact_name: cage-windows-amd64-test
+      all_windows_versions: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' }}
+  linux:
+    needs: workflow-checks
+    uses: ./.github/workflows/linux-build.yml
+    with:
+      ref: ${{ github.sha }}
+      release: false
+      artifact_name: cage-linux-amd64-test

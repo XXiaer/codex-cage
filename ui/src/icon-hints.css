@@ -1,0 +1,18 @@
+.icon-hint {
+  position: fixed;
+  z-index: 2147483647;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--line, #777) 85%, transparent);
+  border-radius: 8px;
+  background: var(--paper, #fff);
+  color: var(--strong, #202020);
+  box-shadow: var(--shadow-md, 0 8px 24px rgb(0 0 0 / 0.14));
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.icon-hint[hidden] { display: none; }
