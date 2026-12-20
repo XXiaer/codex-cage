@@ -1137,23 +1137,60 @@ def _copy_validated_sqlite(src_db: Path, dst_db: Path) -> None:
     _wal_checkpoint(dst_db, vacuum=False)
 
 
+ROLLOUT_SANITIZER_VERSION = 3
+_UNREPLAYABLE_RESPONSE_ITEM_TYPES = frozenset({"reasoning", "compaction", "compaction_summary"})
+_UNREPLAYABLE_NESTED_ITEM_TYPES = frozenset({"reasoning", "compaction", "compaction_summary", "encrypted_content"})
+_ENCRYPTED_SECRET_KEYS = frozenset({"encrypted_content", "internal_chat_message_metadata_passthrough"})
+
+
 def _strip_reasoning_secrets_from_dict(obj: dict[str, Any]) -> bool:
     changed = False
-    for key in ("encrypted_content", "internal_chat_message_metadata_passthrough"):
+    for key in _ENCRYPTED_SECRET_KEYS:
         if key in obj:
             del obj[key]
             changed = True
     return changed
 
 
+def _strip_encrypted_recursive(value: Any) -> bool:
+    """Recursively remove unverifiable account-bound encrypted fields."""
+    changed = False
+    if isinstance(value, dict):
+        for key in list(value.keys()):
+            if key in _ENCRYPTED_SECRET_KEYS:
+                del value[key]
+                changed = True
+            else:
+                if _strip_encrypted_recursive(value[key]):
+                    changed = True
+    elif isinstance(value, list):
+        kept: list[Any] = []
+        list_changed = False
+        for item in value:
+            if isinstance(item, dict) and str(item.get("type") or "") in _UNREPLAYABLE_NESTED_ITEM_TYPES:
+                list_changed = True
+                continue
+            if _strip_encrypted_recursive(item):
+                changed = True
+            kept.append(item)
+        if list_changed:
+            value[:] = kept
+            changed = True
+    return changed
+
+
 def _sanitize_rollout_line(raw_line: bytes) -> bytes | None:
-    """Return sanitized bytes if line changed, otherwise None."""
+    """Return sanitized bytes if line changed, b'' to drop line, or None if unchanged."""
     stripped = raw_line.strip()
     if not stripped:
         return None
     needs_parse = (
         b'"session_meta"' in raw_line
         or b'"reasoning"' in raw_line
+        or b'"compacted"' in raw_line
+        or b'"compaction"' in raw_line
+        or b"compaction_summary" in raw_line
+        or b"compaction_response_id" in raw_line
         or b"creator_account_id" in raw_line
         or b"creator_user_id" in raw_line
         or b"encrypted_content" in raw_line
@@ -1167,10 +1204,11 @@ def _sanitize_rollout_line(raw_line: bytes) -> bytes | None:
         return None
     if not isinstance(obj, dict):
         return None
+    obj_type = obj.get("type")
     payload = obj.get("payload")
     line_changed = False
     if isinstance(payload, dict):
-        if obj.get("type") == "session_meta":
+        if obj_type == "session_meta":
             for key in ("creator_user_id", "creator_account_id"):
                 if key in payload:
                     del payload[key]
@@ -1178,11 +1216,35 @@ def _sanitize_rollout_line(raw_line: bytes) -> bytes | None:
             if "account_scoped" in payload and payload["account_scoped"] is not False:
                 payload["account_scoped"] = False
                 line_changed = True
-        elif obj.get("type") == "response_item" and payload.get("type") == "reasoning":
-            if _strip_reasoning_secrets_from_dict(payload):
+        elif obj_type == "response_item":
+            p_type = str(payload.get("type") or "")
+            if p_type in _UNREPLAYABLE_RESPONSE_ITEM_TYPES:
+                # Drop unverifiable reasoning/compaction shells outright so
+                # Rustponses does not reject subsequent previous_response_id turns.
+                return b""
+            if _strip_encrypted_recursive(payload):
                 line_changed = True
-        elif "internal_chat_message_metadata_passthrough" in payload:
-            del payload["internal_chat_message_metadata_passthrough"]
+        elif obj_type == "compacted":
+            if "compaction_response_id" in payload:
+                del payload["compaction_response_id"]
+                line_changed = True
+            rh = payload.get("replacement_history")
+            if isinstance(rh, list):
+                new_rh: list[Any] = []
+                rh_changed = False
+                for item in rh:
+                    if isinstance(item, dict) and str(item.get("type") or "") in _UNREPLAYABLE_RESPONSE_ITEM_TYPES:
+                        rh_changed = True
+                        continue
+                    if _strip_encrypted_recursive(item):
+                        rh_changed = True
+                    new_rh.append(item)
+                if rh_changed:
+                    payload["replacement_history"] = new_rh
+                    line_changed = True
+            if _strip_encrypted_recursive(payload):
+                line_changed = True
+        elif _strip_encrypted_recursive(payload):
             line_changed = True
     if not line_changed:
         return None
@@ -1337,12 +1399,10 @@ def sanitize_shared_codex_data(codex_home: Path, state: dict[str, Any]) -> dict[
                         if not isinstance(parsed, dict):
                             continue
                         item_type = str(parsed.get("type") or "").lower()
-                        changed = False
-                        if item_type == "reasoning":
+                        if item_type in _UNREPLAYABLE_RESPONSE_ITEM_TYPES:
                             changed = _strip_reasoning_secrets_from_dict(parsed)
-                        elif "internal_chat_message_metadata_passthrough" in parsed:
-                            del parsed["internal_chat_message_metadata_passthrough"]
-                            changed = True
+                        else:
+                            changed = _strip_encrypted_recursive(parsed)
                         if changed:
                             to_update.append((json.dumps(parsed, ensure_ascii=False), tid, turn_id, iid))
                     if to_update:
@@ -1365,6 +1425,9 @@ def sanitize_shared_codex_data(codex_home: Path, state: dict[str, Any]) -> dict[
     # 2. Incremental streaming rollout JSONL sanitization
     shared_meta = state.setdefault("shared", {})
     cache: dict[str, list[int]] = shared_meta.setdefault("sanitized_rollouts", {})
+    if int(shared_meta.get("sanitizer_version") or 0) != ROLLOUT_SANITIZER_VERSION:
+        cache.clear()
+        shared_meta["sanitizer_version"] = ROLLOUT_SANITIZER_VERSION
     sessions_dir = codex_home / "sessions"
     if not sessions_dir.is_dir():
         return summary
@@ -3691,6 +3754,15 @@ class ProfileManager:
             payload["merge"] = stats
             return payload
 
+    def sanitize_shared(self) -> dict[str, Any]:
+        """Re-sanitize shared Codex sessions and SQLite caches under the current sanitizer version."""
+        with _FileLock(self.cfg.lock_path):
+            state = self._load_state_unlocked()
+            self._recover_pending_tx_unlocked(state)
+            summary = sanitize_shared_codex_data(self.cfg.live_slot_paths()["codex_home"], state)
+            _atomic_write_json(self.cfg.state_path, state)
+            return {"ok": True, "sanitized": summary}
+
     def prune_disk(
         self,
         *,
@@ -3961,6 +4033,8 @@ def cli_main(argv: list[str] | None = None) -> int:
     p_merge = sub.add_parser("merge-shared", help="无损合并各账号历史与项目到共享区并脱敏")
     p_merge.add_argument("--no-stop", action="store_true", help="若 Codex 运行中则拒绝自动停止")
 
+    sub.add_parser("sanitize", help="按最新脱敏规则重洗共享会话与缓存（消除跨号不可重放状态）")
+
     p_prune = sub.add_parser("prune", help="清理重复静态资源、日志与缓存")
     p_prune.add_argument("--apt", action="store_true", help="同时执行 apt-get clean")
     p_prune.add_argument("--user-caches", action="store_true", help="同时清理 tool-downloads 与 pip 缓存")
@@ -4092,6 +4166,18 @@ def cli_main(argv: list[str] | None = None) -> int:
                     f"合并完成: {m['profiles_merged']} 个备用号 | 新增线程 {m['threads_added']} "
                     f"| 总线程 {m['total_threads']} | 去重项目 {m['projects_deduped']} "
                     f"| 释放 {_format_size(m['freed_bytes'])}"
+                )
+            return 0
+
+        if cmd == "sanitize":
+            res = manager.sanitize_shared()
+            if args.json:
+                print(json.dumps(res, ensure_ascii=False, indent=2))
+            else:
+                s = res["sanitized"]
+                print(
+                    f"脱敏完成: 扫描 {s['rollouts_scanned']} | 重写 {s['rollouts_sanitized']} "
+                    f"| 跳过 {s['rollouts_skipped']} | SQLite 条目 {s['thread_items_scrubbed']}"
                 )
             return 0
 
